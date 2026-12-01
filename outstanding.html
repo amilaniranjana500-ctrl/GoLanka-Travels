@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Outstanding Receivables — GoLanka Travels</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+  <div id="app-navbar"></div>
+
+  <main class="max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-7 space-y-4 sm:space-y-6">
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-4 animate-fade-up">
+      <div>
+        <a href="dashboard.html" class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:underline mb-1">← Back to Home</a>
+        <h1 class="font-display text-2xl sm:text-3xl font-extrabold">Outstanding Receivables</h1>
+        <p class="text-xs sm:text-sm text-slate-500">Unpaid ended tours &amp; overdue payment tracking</p>
+      </div>
+      <div class="soft-card w-full sm:w-auto px-4 sm:px-5 py-3 flex sm:block items-center justify-between text-left sm:text-right">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Outstanding</div>
+        <div id="out-total-amt" class="font-mono-num text-xl sm:text-2xl font-extrabold text-amber-600">Rs. 0.00</div>
+      </div>
+    </div>
+
+    <!-- Severity Summary Cards -->
+    <section id="out-summary-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 animate-fade-up stagger-1"></section>
+
+    <!-- Filter Pills -->
+    <div class="soft-pill p-1.5 flex sm:inline-flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full animate-fade-up stagger-2">
+      <button onclick="setSevFilter('all')" class="sev-btn px-4 py-1.5 rounded-full text-xs font-bold transition" data-sev="all">All</button>
+      <button onclick="setSevFilter('high')" class="sev-btn px-4 py-1.5 rounded-full text-xs font-bold transition" data-sev="high">🔴 60+ Days</button>
+      <button onclick="setSevFilter('mid')" class="sev-btn px-4 py-1.5 rounded-full text-xs font-bold transition" data-sev="mid">🟠 30+ Days</button>
+      <button onclick="setSevFilter('overdue')" class="sev-btn px-4 py-1.5 rounded-full text-xs font-bold transition" data-sev="overdue">🟡 15+ Days</button>
+      <button onclick="setSevFilter('normal')" class="sev-btn px-4 py-1.5 rounded-full text-xs font-bold transition" data-sev="normal">🟢 On Time</button>
+    </div>
+
+    <!-- Outstanding List -->
+    <section id="out-list" class="space-y-3.5 animate-fade-up stagger-3"></section>
+  </main>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/calculations.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    let auth = null;
+    let sevFilter = 'all';
+
+    function setSevFilter(f) {
+      sevFilter = f;
+      document.querySelectorAll('.sev-btn').forEach(b => {
+        const on = b.dataset.sev === f;
+        b.className = `sev-btn px-4 py-1.5 rounded-full text-xs font-bold transition ${
+          on ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+        }`;
+      });
+      renderOutstanding();
+    }
+
+    function renderOutstanding() {
+      const state = window.AppState;
+      const out = outstandingPayments(state);
+      document.getElementById('out-total-amt').textContent = `Rs. ${fmtDec(out.total)}`;
+
+      const countOf = (sev) => out.list.filter(x => x.severity === sev).length;
+      const sumOf = (sev) => out.list.filter(x => x.severity === sev).reduce((a, b) => a + b.amount, 0);
+
+      document.getElementById('out-summary-grid').innerHTML = `
+        <div class="soft-card p-4"><div class="text-[11px] font-bold text-rose-600 uppercase">High (60+ d)</div><div class="font-mono-num font-extrabold text-lg mt-1">${fmtRs(sumOf('high'))}</div><div class="text-[11px] text-slate-400">${countOf('high')} tours</div></div>
+        <div class="soft-card p-4"><div class="text-[11px] font-bold text-amber-600 uppercase">Mid (30+ d)</div><div class="font-mono-num font-extrabold text-lg mt-1">${fmtRs(sumOf('mid'))}</div><div class="text-[11px] text-slate-400">${countOf('mid')} tours</div></div>
+        <div class="soft-card p-4"><div class="text-[11px] font-bold text-orange-600 uppercase">Due (15+ d)</div><div class="font-mono-num font-extrabold text-lg mt-1">${fmtRs(sumOf('overdue'))}</div><div class="text-[11px] text-slate-400">${countOf('overdue')} tours</div></div>
+        <div class="soft-card p-4"><div class="text-[11px] font-bold text-emerald-600 uppercase">On Time</div><div class="font-mono-num font-extrabold text-lg mt-1">${fmtRs(sumOf('normal'))}</div><div class="text-[11px] text-slate-400">${countOf('normal')} tours</div></div>
+      `;
+
+      const filtered = sevFilter === 'all' ? out.list : out.list.filter(x => x.severity === sevFilter);
+      const listEl = document.getElementById('out-list');
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="soft-card p-10 text-center text-sm text-slate-500">No unpaid tours in this category! 🎉</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(o => {
+        const tour = state.tours.find(x => x.id === o.tourId) || {};
+        const borderCol = o.severity === 'high' ? 'border-l-rose-500'
+          : o.severity === 'mid' ? 'border-l-amber-500'
+          : o.severity === 'overdue' ? 'border-l-orange-400'
+          : 'border-l-emerald-500';
+        const badgeCol = o.severity === 'high' ? 'bg-rose-100 text-rose-700'
+          : o.severity === 'mid' ? 'bg-amber-100 text-amber-800'
+          : o.severity === 'overdue' ? 'bg-orange-100 text-orange-800'
+          : 'bg-emerald-50 text-emerald-700';
+        const badgeLabel = o.severity === 'high' ? `${o.daysOverdue}d • High`
+          : o.severity === 'mid' ? `${o.daysOverdue}d • 30+`
+          : o.severity === 'overdue' ? `${o.daysOverdue}d • Due`
+          : `${Math.max(0, o.daysOverdue)}d • On Time`;
+
+        return `
+          <div class="soft-card soft-card-hover p-5 border-l-4 ${borderCol} flex flex-wrap items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2.5">
+                <h3 class="font-display font-extrabold text-base">${o.tourId}</h3>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badgeCol}">${badgeLabel}</span>
+              </div>
+              <div class="text-xs text-slate-500">
+                ${tour.startDate || ''} → ${tour.endDate || ''} • Guide: <b>${tour.assignedGuide || '—'}</b>
+              </div>
+              <div class="text-[11px] text-slate-400">
+                Package: ${fmtRs(tour.packagePrice)} • Doc/Ref Date: ${o.refDate}
+              </div>
+            </div>
+
+            <div class="flex items-center gap-4 ml-auto">
+              <div class="text-right">
+                <div class="text-[11px] text-slate-400 font-semibold">Receivable</div>
+                <div class="font-mono-num font-extrabold text-lg text-slate-900 dark:text-white">Rs. ${fmtDec(o.amount)}</div>
+              </div>
+              <button onclick="markPaid('${o.tourId}')" class="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs shadow-sm transition">
+                ✓ Mark Paid
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function markPaid(tourId) {
+      if (!confirm(`Mark package payment received for ${tourId}?`)) return;
+      const t = window.AppState.tours.find(x => x.id === tourId);
+      if (t) {
+        t.paymentReceived = true;
+        t.paymentReceivedDate = todayStr();
+        saveState();
+        renderOutstanding();
+        showToast(`${tourId} marked as Paid!`, 'success');
+      }
+    }
+
+    window.addEventListener('golanka-sync-update', () => { if (auth) renderOutstanding(); });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      auth = requireAuth(['admin']);
+      if (!auth) return;
+      renderNavbar('dashboard');
+      setSevFilter('all');
+      renderOutstanding();
+    });
+  </script>
+</body>
+</html>

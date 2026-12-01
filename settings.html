@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings — GoLanka Travels</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+  <div id="app-navbar"></div>
+
+  <main class="max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-7 space-y-4 sm:space-y-6">
+    <div class="animate-fade-up">
+      <h1 class="font-display text-2xl sm:text-3xl font-extrabold">Settings</h1>
+      <p class="text-xs sm:text-sm text-slate-500">System preferences, fleet rules, categories, security &amp; cloud sync</p>
+    </div>
+
+    <!-- 8-Tab Admin Strip -->
+    <div id="set-tabs-bar" class="hidden soft-pill p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full animate-fade-up stagger-1">
+      <button onclick="setTab('general')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="general">⚙️ General</button>
+      <button onclick="setTab('company')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="company">🏢 Company</button>
+      <button onclick="setTab('theme')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="theme">🎨 Theme</button>
+      <button onclick="setTab('locations')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="locations">📍 Locations</button>
+      <button onclick="setTab('categories')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="categories">📋 Categories</button>
+      <button onclick="setTab('security')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="security">🔒 Security</button>
+      <button onclick="setTab('backup')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="backup">☁️ Backup &amp; Sync</button>
+      <button onclick="setTab('closed')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="closed">📁 Closed Tours</button>
+    </div>
+
+    <section id="settings-body" class="animate-fade-up stagger-2"></section>
+  </main>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/history-backup.js"></script>
+  <script src="assets/js/calculations.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    let auth = null;
+    let activeTab = 'general';
+
+    function setTab(t) {
+      activeTab = t;
+      document.querySelectorAll('.set-tab').forEach(b => {
+        const on = b.dataset.tab === t;
+        b.className = `set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition ${
+          on ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+        }`;
+      });
+      renderSettings();
+    }
+
+    function renderSettings() {
+      const s = window.AppState.settings;
+      const box = document.getElementById('settings-body');
+      const isAdmin = auth.role === 'admin';
+
+      if (!isAdmin) {
+        box.innerHTML = `
+          <div class="space-y-4">
+            <div class="soft-card p-6 space-y-2 text-sm">
+              <h2 class="font-display font-bold text-lg">👤 Guide Profile</h2>
+              <div>Signed in as: <b>${auth.driverName}</b></div>
+              <div class="text-xs text-slate-500">Auto-Date: ${s.autoDate ? 'On (Today)' : 'Manual'}</div>
+            </div>
+            <div class="soft-card p-6 flex items-center justify-between">
+              <div><h3 class="font-bold text-sm">🎨 Appearance Theme</h3><p class="text-xs text-slate-500">Per-device light or dark mode</p></div>
+              <button onclick="toggleTheme();renderSettings();" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">Switch to ${s.theme==='dark'?'Light':'Dark'}</button>
+            </div>
+            ${(s.driverBackupAllowed || s.driverRestoreAllowed) ? `
+              <div class="soft-card p-6 space-y-3">
+                <h3 class="font-bold text-sm">📁 Backup &amp; Restore</h3>
+                <div class="flex gap-2">
+                  ${s.driverBackupAllowed ? `<button onclick="exportBackup()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">⬇ Download Backup</button>` : ''}
+                  ${s.driverRestoreAllowed ? `<button onclick="document.getElementById('imp-file').click()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">📤 Upload Backup</button><input id="imp-file" type="file" accept=".json" class="hidden" onchange="importBackup(this)" />` : ''}
+                </div>
+              </div>` : ''}
+          </div>`;
+        return;
+      }
+
+      if (activeTab === 'general') {
+        box.innerHTML = `
+          <div class="soft-card p-6 space-y-5 text-sm">
+            <h2 class="font-display font-bold text-lg">⚙️ General &amp; Testing Tools</h2>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <label class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 cursor-pointer">
+                <span class="font-semibold">Auto-Date (Use Today)</span>
+                <input type="checkbox" ${s.autoDate?'checked':''} onchange="sBool('autoDate',this.checked)" class="w-4 h-4 accent-blue-600" />
+              </label>
+              <label class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 cursor-pointer">
+                <span class="font-semibold">Surprise Audit Days</span>
+                <input type="checkbox" ${s.auditEnabled?'checked':''} onchange="sBool('auditEnabled',this.checked)" class="w-4 h-4 accent-blue-600" />
+              </label>
+              <label class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 cursor-pointer">
+                <span class="font-semibold">Allow Guides to Edit Past Days</span>
+                <input type="checkbox" ${s.allowPastDaysEdit?'checked':''} onchange="sBool('allowPastDaysEdit',this.checked)" class="w-4 h-4 accent-blue-600" />
+              </label>
+              <label class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 cursor-pointer">
+                <span class="font-semibold">Meal Cost Control</span>
+                <input type="checkbox" ${s.costControlEnabled?'checked':''} onchange="sBool('costControlEnabled',this.checked)" class="w-4 h-4 accent-blue-600" />
+              </label>
+            </div>
+            <div class="grid sm:grid-cols-3 gap-4 pt-2 border-t dark:border-slate-800">
+              <div><label class="text-xs font-semibold text-slate-500">Meal Warn (Rs.)</label><input type="number" value="${s.mealBudget}" onchange="sNum('mealBudget',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+              <div><label class="text-xs font-semibold text-slate-500">Meal Approval (Rs.)</label><input type="number" value="${s.mealApprovalLimit}" onchange="sNum('mealApprovalLimit',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+              <div><label class="text-xs font-semibold text-slate-500">🧪 Test Date Override</label><input type="date" value="${s.testDate||''}" onchange="sStr('testDate',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+            </div>
+          </div>`;
+      }
+
+      else if (activeTab === 'company') {
+        box.innerHTML = `
+          <div class="soft-card p-6 space-y-5 text-sm">
+            <h2 class="font-display font-bold text-lg">🏢 Company, Rates &amp; Fleet</h2>
+            <div class="grid sm:grid-cols-3 gap-4">
+              <div><label class="text-xs font-semibold text-slate-500">Company Name</label><input value="${s.companyName}" onchange="sStr('companyName',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
+              <div><label class="text-xs font-semibold text-slate-500">Daily Rate (Rs.)</label><input type="number" value="${s.dailyRate}" onchange="sNum('dailyRate',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+              <div><label class="text-xs font-semibold text-slate-500">Low Cash Limit (Rs.)</label><input type="number" value="${s.lowCashLimit}" onchange="sNum('lowCashLimit',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+              <div><label class="text-xs font-semibold text-slate-500">Fuel Price (Rs./L)</label><input type="number" value="${s.fuelPrice}" onchange="sNum('fuelPrice',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+              <div><label class="text-xs font-semibold text-slate-500">Tank Capacity (L)</label><input type="number" value="${s.fuelTankCapacity}" onchange="sNum('fuelTankCapacity',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+              <div><label class="text-xs font-semibold text-slate-500">City Tour Buffer (KM)</label><input type="number" value="${s.cityTourKm}" onchange="sNum('cityTourKm',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+              <div><label class="text-xs font-semibold text-slate-500">Annual Tyres (Rs.)</label><input type="number" value="${s.annualTyresCost}" onchange="sNum('annualTyresCost',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+              <div><label class="text-xs font-semibold text-slate-500">Annual Insurance (Rs.)</label><input type="number" value="${s.annualInsuranceCost}" onchange="sNum('annualInsuranceCost',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+              <div><label class="text-xs font-semibold text-slate-500">Tour Days / Year</label><input type="number" value="${s.tourDaysPerYear}" onchange="sNum('tourDaysPerYear',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+              <div><label class="text-xs font-semibold text-slate-500">Monthly Lease (Rs.)</label><input type="number" value="${s.leaseMonthlyAmount}" onchange="sNum('leaseMonthlyAmount',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+              <div><label class="text-xs font-semibold text-slate-500">Lease Months Left</label><input type="number" value="${s.leaseMonthsRemaining}" onchange="sNum('leaseMonthsRemaining',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+              <div><label class="text-xs font-semibold text-slate-500">Last Service KM</label><input type="number" value="${s.lastServiceKm}" onchange="sNum('lastServiceKm',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+              <div><label class="text-xs font-semibold text-slate-500">Admin Monthly Target</label><input type="number" value="${s.monthlyTargetAdmin}" onchange="sNum('monthlyTargetAdmin',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+              <div><label class="text-xs font-semibold text-slate-500">Guide Monthly Target</label><input type="number" value="${s.monthlyTargetGuide}" onchange="sNum('monthlyTargetGuide',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+            </div>
+          </div>`;
+      }
+
+      else if (activeTab === 'theme') {
+        box.innerHTML = `
+          <div class="soft-card p-6 flex items-center justify-between">
+            <div><h2 class="font-display font-bold text-lg">🎨 Appearance Theme</h2><p class="text-xs text-slate-500">Choose Light (Ice-Blue) or Dark mode on this device</p></div>
+            <button onclick="toggleTheme();renderSettings();" class="px-5 py-2.5 rounded-2xl bg-blue-600 text-white font-bold text-xs">Currently: ${s.theme.toUpperCase()} (Switch)</button>
+          </div>`;
+      }
+
+      else if (activeTab === 'locations') {
+        box.innerHTML = `
+          <div class="soft-card p-6 space-y-4">
+            <h2 class="font-display font-bold text-lg">📍 Destination Gallery</h2>
+            <p class="text-xs text-slate-500">Built-in Sri Lanka destination cards used across tours</p>
+            <div class="grid sm:grid-cols-4 gap-3">
+              ${['hero-srilanka.jpg','dest-sigiriya.jpg','dest-kandy.jpg','dest-galle.jpg'].map(img => `
+                <div class="rounded-2xl overflow-hidden border dark:border-slate-800">
+                  <img src="assets/images/${img}" class="w-full h-28 object-cover" />
+                  <div class="p-2 text-[11px] font-bold text-center">${img}</div>
+                </div>`).join('')}
+            </div>
+          </div>`;
+      }
+
+      else if (activeTab === 'categories') {
+        box.innerHTML = `
+          <div class="grid sm:grid-cols-2 gap-5">
+            <div class="soft-card p-6 space-y-3">
+              <h3 class="font-display font-bold text-base">Expense Categories</h3>
+              <div class="flex flex-wrap gap-2">${s.expenseCategories.map((c,i) => `<span class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold">${c} <button onclick="rmCat('expenseCategories',${i})" class="ml-1 text-rose-500">×</button></span>`).join('')}</div>
+              <div class="flex gap-2 pt-2"><input id="new-exp-cat" placeholder="Add category" class="flex-1 px-3 py-2 rounded-xl border text-xs dark:bg-slate-800 dark:border-slate-700" /><button onclick="addCat('expenseCategories','new-exp-cat')" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">Add</button></div>
+            </div>
+            <div class="soft-card p-6 space-y-3">
+              <h3 class="font-display font-bold text-base">Income Categories</h3>
+              <div class="flex flex-wrap gap-2">${s.incomeCategories.map((c,i) => `<span class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold">${c} <button onclick="rmCat('incomeCategories',${i})" class="ml-1 text-rose-500">×</button></span>`).join('')}</div>
+              <div class="flex gap-2 pt-2"><input id="new-inc-cat" placeholder="Add category" class="flex-1 px-3 py-2 rounded-xl border text-xs dark:bg-slate-800 dark:border-slate-700" /><button onclick="addCat('incomeCategories','new-inc-cat')" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">Add</button></div>
+            </div>
+          </div>`;
+      }
+
+      else if (activeTab === 'security') {
+        box.innerHTML = `
+          <div class="soft-card p-6 space-y-5 text-sm">
+            <h2 class="font-display font-bold text-lg">🔒 Passwords, PINs &amp; Guide Access</h2>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div><label class="text-xs font-semibold text-slate-500">Admin Password</label><input value="${s.adminPassword}" onchange="sStr('adminPassword',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+              <div><label class="text-xs font-semibold text-slate-500">Payment PIN</label><input value="${s.paymentPin}" onchange="sStr('paymentPin',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+              <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 cursor-pointer"><span class="text-xs font-bold">Allow Guide Backup</span><input type="checkbox" ${s.driverBackupAllowed?'checked':''} onchange="sBool('driverBackupAllowed',this.checked)" class="w-4 h-4 accent-blue-600" /></label>
+              <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 cursor-pointer"><span class="text-xs font-bold">Allow Guide Restore</span><input type="checkbox" ${s.driverRestoreAllowed?'checked':''} onchange="sBool('driverRestoreAllowed',this.checked)" class="w-4 h-4 accent-blue-600" /></label>
+            </div>
+            <div class="space-y-2 pt-2 border-t dark:border-slate-800">
+              <div class="flex items-center justify-between"><span class="text-xs font-bold uppercase text-slate-400">Guide PINs</span><button onclick="addGuide()" class="px-3 py-1 rounded-xl bg-blue-600 text-white text-xs font-bold">+ Add Guide</button></div>
+              ${(s.driverNames||[]).map(n => `
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 text-xs">
+                  <span class="font-bold">${n}</span>
+                  <input value="${(s.driverPins||{})[n]||'1234'}" onchange="setGuidePin('${n}',this.value)" class="w-24 px-2.5 py-1 rounded-lg border font-mono-num dark:bg-slate-900" />
+                </div>`).join('')}
+            </div>
+          </div>`;
+      }
+
+      else if (activeTab === 'backup') {
+        box.innerHTML = `
+          <div class="soft-card p-6 space-y-5 text-sm">
+            <h2 class="font-display font-bold text-lg">☁️ Cloud Sync &amp; JSON Backup</h2>
+            <div class="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
+              <div><div class="font-bold">Firebase Firestore Sync</div><div class="text-xs text-slate-500">Status: <b>${window.SyncStatus}</b></div></div>
+              <input type="checkbox" ${s.syncEnabled?'checked':''} onchange="sBool('syncEnabled',this.checked);initCloudSync();" class="w-5 h-5 accent-blue-600" />
+            </div>
+            <div><label class="text-xs font-semibold text-slate-500">Sync Code</label><input value="${s.syncCode}" onchange="sStr('syncCode',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+            <div><label class="text-xs font-semibold text-slate-500">Firebase Config JSON</label><textarea rows="4" onchange="sStr('firebaseConfig',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num text-xs dark:bg-slate-800 dark:border-slate-700">${s.firebaseConfig||''}</textarea></div>
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button onclick="exportBackup()" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">⬇ Export JSON Backup</button>
+              <button onclick="document.getElementById('adm-imp').click()" class="px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">📤 Import JSON Backup</button>
+              <input id="adm-imp" type="file" accept=".json" class="hidden" onchange="importBackup(this)" />
+              <button onclick="restoreEmbeddedHistory()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">📥 Restore History Backup</button>
+              <button onclick="resetDemo()" class="px-4 py-2.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">↺ Load Demo Data</button>
+            </div>
+          </div>`;
+      }
+
+      else if (activeTab === 'closed') {
+        const closed = window.AppState.tours.filter(t => t.status === 'ended' || t.status === 'cancelled');
+        box.innerHTML = `
+          <div class="soft-card p-6 space-y-4">
+            <h2 class="font-display font-bold text-lg">📁 Closed &amp; Cancelled Tours (${closed.length})</h2>
+            <div class="space-y-2.5 text-xs">
+              ${closed.map(t => `
+                <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
+                  <div><b>${t.id}</b> <span class="text-slate-400">(${t.status})</span></div>
+                  <div class="flex gap-2">
+                    <button onclick="reopenTour('${t.id}')" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white font-bold">Reopen</button>
+                    <button onclick="deleteTour('${t.id}')" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-bold">Delete</button>
+                  </div>
+                </div>`).join('') || '<p class="text-sm text-slate-500">No closed or cancelled tours.</p>'}
+            </div>
+          </div>`;
+      }
+    }
+
+    function sBool(k, v) { window.AppState.settings[k] = v; saveState(); showToast('Saved!', 'success'); }
+    function sNum(k, v) { window.AppState.settings[k] = Number(v)||0; saveState(); showToast('Saved!', 'success'); }
+    function sStr(k, v) { window.AppState.settings[k] = v.trim(); saveState(); showToast('Saved!', 'success'); }
+    function setGuidePin(n, v) { window.AppState.settings.driverPins[n] = v.trim(); saveState(); showToast(`PIN updated for ${n}`, 'success'); }
+    function addGuide() { const n = prompt('New Guide Full Name:'); if(!n) return; window.AppState.settings.driverNames.push(n.trim()); window.AppState.settings.driverPins[n.trim()]='1234'; saveState(); renderSettings(); }
+    function addCat(key, inpId) { const v = document.getElementById(inpId).value.trim(); if(!v) return; window.AppState.settings[key].push(v); saveState(); renderSettings(); }
+    function rmCat(key, idx) { window.AppState.settings[key].splice(idx,1); saveState(); renderSettings(); }
+    function verifyHandoverPassword(t) {
+      if (t && t.status === 'ended' && t.docHandoverDate) {
+        const pw = prompt(`Tour ${t.id} documents are handed over.\nEnter Admin Password to proceed:`);
+        if (pw === null) return false;
+        if (pw.trim() !== String(window.AppState.settings.adminPassword || '123456').trim()) {
+          showToast('Incorrect password!', 'error');
+          return false;
+        }
+      }
+      return true;
+    }
+    function reopenTour(id) {
+      const t = window.AppState.tours.find(x => x.id === id);
+      if (!verifyHandoverPassword(t)) return;
+      t.status = 'active'; saveState(); renderSettings(); showToast('Tour reopened!', 'info');
+    }
+    function deleteTour(id) {
+      const t = window.AppState.tours.find(x => x.id === id);
+      if (!verifyHandoverPassword(t)) return;
+      if (!confirm(`Delete ${id} permanently?`)) return;
+      window.AppState.tours = window.AppState.tours.filter(x => x.id !== id); saveState(); renderSettings(); showToast('Tour deleted', 'warning');
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(window.AppState, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `golanka-backup-${todayStr()}.json`; a.click();
+    }
+    function importBackup(inp) {
+      const file = inp.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try { window.AppState = normalizeBackupData(JSON.parse(r.result)); saveState(); renderSettings(); showToast('Backup restored!', 'success'); }
+        catch { showToast('Invalid JSON backup file!', 'error'); }
+      };
+      r.readAsText(file);
+    }
+    function restoreEmbeddedHistory() {
+      if (!window.GOLANKA_HISTORY_BACKUP) return;
+      window.AppState = normalizeBackupData(window.GOLANKA_HISTORY_BACKUP);
+      saveState();
+      renderSettings();
+      showToast(`History restored (${window.AppState.tours.length} tours)!`, 'success');
+    }
+    function resetDemo() { if(!confirm('Replace current data with Sri Lanka demo tours?')) return; seedDemoData(); renderSettings(); showToast('Demo data loaded!', 'info'); }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      auth = requireAuth(['admin', 'guide']);
+      if (!auth) return;
+      renderNavbar('settings');
+      if (auth.role === 'admin') {
+        document.getElementById('set-tabs-bar').classList.remove('hidden');
+        setTab('general');
+      } else {
+        renderSettings();
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — GoLanka Travels</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+  <div id="app-navbar"></div>
+
+  <main class="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-5 sm:space-y-7">
+
+    <!-- Greeting & Status Pills (Matching Clean Modern UI) -->
+    <section class="space-y-4 animate-fade-up">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 id="welcome-title" class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            Good morning, Admin.
+          </h1>
+          <p id="welcome-sub" class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            Here’s your tour summary for today.
+          </p>
+        </div>
+        <div id="admin-create-btn-wrap" class="hidden w-full sm:w-auto">
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openBookTour()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-full bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 hover:bg-blue-50 font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
+              <span>📅</span>
+              <span>Book Tour</span>
+            </button>
+            <button onclick="openCreateTourModal()" class="flex-1 sm:flex-none px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md shadow-blue-600/20 transition transform hover:-translate-y-0.5">
+              + Create New Tour
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="soft-pill px-3.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+          <span>📅</span>
+          <span id="current-month-pill">December 2026</span>
+        </div>
+        <div class="soft-pill px-3.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+          <span id="running-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <span id="running-count-pill">0 tours running now</span>
+        </div>
+        <div id="service-alert-pill" class="hidden soft-pill px-3.5 py-1.5 text-xs font-bold flex items-center gap-2"></div>
+      </div>
+    </section>
+
+    <!-- Driver Morning Pre-Trip Checklist Card -->
+    <section id="guide-morning-gate" class="hidden animate-fade-up stagger-1"></section>
+
+    <!-- 2x2 / 4-Card Crisp KPI Grid -->
+    <section id="kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 animate-fade-up stagger-1"></section>
+
+    <!-- Monthly Target Ring + Quick Overview -->
+    <section class="grid lg:grid-cols-12 gap-4 sm:gap-5 items-stretch animate-fade-up stagger-2">
+      <div class="lg:col-span-5 soft-card soft-card-hover p-4 sm:p-6 flex items-center gap-4 sm:gap-5">
+        <div class="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0">
+          <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="42" stroke="currentColor" stroke-width="9" fill="none" class="text-slate-100 dark:text-slate-800" />
+            <circle id="target-ring-bar" cx="50" cy="50" r="42" stroke="url(#ringGrad)" stroke-width="9" stroke-linecap="round" fill="none"
+              stroke-dasharray="263.89" stroke-dashoffset="263.89" class="target-ring-circle" />
+            <defs>
+              <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#2563eb" />
+                <stop offset="100%" stop-color="#10b981" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span id="target-pct-text" class="font-mono-num font-bold text-lg">0%</span>
+          </div>
+        </div>
+        <div class="space-y-1 min-w-0">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Monthly Target</div>
+          <div id="target-earned" class="font-mono-num text-xl font-extrabold text-slate-900 dark:text-white truncate">Rs. 0</div>
+          <div id="target-goal" class="text-xs text-slate-500">Goal: Rs. 0</div>
+          <div id="target-badge" class="hidden inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold"></div>
+        </div>
+      </div>
+
+      <!-- Scenic Sri Lanka Quick Banner -->
+      <div class="lg:col-span-7 soft-card overflow-hidden relative min-h-[120px] sm:min-h-[140px] flex items-end p-4 sm:p-6 text-white">
+        <img src="assets/images/hero-srilanka.jpg" alt="GoLanka Fleet" class="absolute inset-0 w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-900/55 to-transparent"></div>
+        <div class="relative z-10 flex flex-wrap items-center justify-between w-full gap-4">
+          <div>
+            <div class="text-xs font-bold text-emerald-300 uppercase tracking-wider">Fleet &amp; Route Status</div>
+            <div class="font-display font-bold text-lg sm:text-xl mt-0.5">GoLanka Travels — Islandwide Operations</div>
+          </div>
+          <a href="daily-log.html" class="px-4 py-2 rounded-full bg-white text-slate-900 font-bold text-xs shadow-md hover:bg-slate-100 transition">
+            Open Daily Log →
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Running, Upcoming & Doc-Pending Tours -->
+    <section class="flex flex-wrap items-center justify-between gap-3 animate-fade-up stagger-3">
+      <div>
+        <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white">Active, Upcoming &amp; End Tour (Doc Pending)</h2>
+        <p class="text-xs text-slate-500">Ended tours remain here until documents are handed over</p>
+      </div>
+      <a href="reports.html?tab=tourhistory" class="soft-pill px-4 py-2 text-xs font-bold text-blue-600 hover:bg-blue-50 transition">
+        View All Tour History →
+      </a>
+    </section>
+
+    <!-- Tours Grid (Active & Upcoming Only) -->
+    <section id="tours-grid" class="grid md:grid-cols-2 xl:grid-cols-3 gap-5 animate-fade-up stagger-4"></section>
+
+    <!-- Admin Analytics Row -->
+    <section id="admin-analytics" class="hidden grid lg:grid-cols-2 gap-5 animate-fade-up stagger-4"></section>
+  </main>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/calculations.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    let auth = null;
+    let activeFilter = 'all';
+
+    function greetingPrefix() {
+      const h = new Date().getHours();
+      if (h < 12) return 'Good morning';
+      if (h < 17) return 'Good afternoon';
+      return 'Good evening';
+    }
+
+    function formatMonthLabel(ym) {
+      const [y, m] = ym.split('-').map(Number);
+      const dt = new Date(y, m - 1, 1);
+      return dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    }
+
+    function setFilter(f) {
+      activeFilter = f;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const isAct = btn.dataset.filter === f;
+        btn.className = `filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition ${
+          isAct ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+        }`;
+      });
+      renderTours();
+    }
+
+    function openBookTour() {
+      if (!auth || auth.role !== 'admin') return;
+      window.open('https://ops.aahaas.com/driver-board/d-cmrx7jkud015zqohm76kdc39u?t=4e71b43ed1ec307a43abdb4dea9624a7', '_blank', 'noopener,noreferrer');
+    }
+
+    function renderDashboard() {
+      const state = window.AppState;
+      const isAdmin = auth.role === 'admin';
+      const curMonth = todayStr().slice(0, 7);
+
+      document.getElementById('current-month-pill').textContent = formatMonthLabel(curMonth);
+
+      if (isAdmin) {
+        document.getElementById('admin-create-btn-wrap').classList.remove('hidden');
+        document.getElementById('welcome-title').textContent = `${greetingPrefix()}, Admin.`;
+        document.getElementById('welcome-sub').textContent = 'Here’s your tour summary for today.';
+      } else {
+        document.getElementById('welcome-title').textContent = `${greetingPrefix()}, ${auth.driverName}.`;
+        document.getElementById('welcome-sub').textContent = 'Here’s your assigned tour summary for today.';
+      }
+
+      const visibleTours = isAdmin ? state.tours : state.tours.filter(t => t.assignedGuide === auth.driverName);
+      const activeCount = visibleTours.filter(t => t.status === 'active').length;
+      const upcomingCount = visibleTours.filter(t => t.status === 'upcoming').length;
+      document.getElementById('running-count-pill').textContent = `${activeCount} tour${activeCount === 1 ? '' : 's'} running now`;
+
+      // Monthly Target Ring
+      let earned = 0;
+      let target = 1;
+      if (isAdmin) {
+        const ms = monthlyProfitSummary(curMonth, state);
+        earned = ms.tourProfit;
+        target = Number(state.settings.monthlyTargetAdmin) || 350000;
+      } else {
+        target = Number(state.settings.monthlyTargetGuide) || 120000;
+        for (const t of state.tours) {
+          if (t.assignedGuide !== auth.driverName || t.status === 'cancelled') continue;
+          for (const d of Object.values(t.days || {})) {
+            if ((d.date || '').slice(0, 7) === curMonth) {
+              earned += daySalary(t, d, state.settings).total;
+            }
+          }
+        }
+      }
+
+      const rawPct = target > 0 ? Math.round((earned / target) * 100) : 0;
+      const ringPct = Math.min(100, Math.max(0, rawPct));
+      const circumference = 263.89;
+      document.getElementById('target-ring-bar').style.strokeDashoffset = circumference - (circumference * ringPct) / 100;
+      document.getElementById('target-pct-text').textContent = `${rawPct}%`;
+      document.getElementById('target-earned').textContent = fmtRs(earned);
+      document.getElementById('target-goal').textContent = `Goal: ${fmtRs(target)}`;
+
+      const badge = document.getElementById('target-badge');
+      if (rawPct >= 100) {
+        badge.textContent = '🏆 Target Beaten!';
+        badge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+        badge.classList.remove('hidden');
+      } else if (rawPct >= 50) {
+        badge.textContent = '🎉 Halfway+ Great Job!';
+        badge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      // 4-Card Crisp KPI Grid (Matching Screenshot)
+      const kpiGrid = document.getElementById('kpi-grid');
+      if (isAdmin) {
+        const ms = monthlyProfitSummary(curMonth, state);
+        const out = outstandingPayments(state);
+        const docPending = state.tours.filter(t => t.status === 'ended' && !t.docHandoverDate).length;
+
+        kpiGrid.innerHTML = `
+          ${softKpiCard('Active Tours', String(activeCount).padStart(2, '0'), `${upcomingCount} upcoming`, '🚐', 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400', 'openActiveToursModal()')}
+          ${softKpiCard('Monthly Income', fmtDec(ms.tourProfit), 'Rs. · after tour costs', '💲', 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400', "window.location.href='reports.html?tab=monthlysummary'")}
+          ${softKpiCard('Outstanding', fmtDec(out.total), `Rs. · ${out.list.length} tours unpaid`, '🪙', 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400', "window.location.href='outstanding.html'")}
+          ${softKpiCard('Doc Handover', String(docPending).padStart(2, '0'), 'pending handover', '🧾', 'bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400', 'openDocHandoverModal()')}
+        `;
+      } else {
+        const activeTour = visibleTours.find(t => t.status === 'active');
+        const cashInHand = activeTour ? tourAggregates(activeTour, state.settings).adjustedBalance : 0;
+        const srv = serviceDueStatus(state);
+        kpiGrid.innerHTML = `
+          ${softKpiCard('Active Tours', String(activeCount).padStart(2, '0'), `${upcomingCount} upcoming`, '🚐', 'bg-blue-50 text-blue-600', 'openActiveToursModal()')}
+          ${softKpiCard('Earned Month', fmtDec(earned), 'Rs. · tap for paysheet', '💲', 'bg-emerald-50 text-emerald-600', "window.location.href='salary.html'")}
+          ${softKpiCard('Cash in Hand', fmtDec(cashInHand), 'Rs. · active tour', '🪙', 'bg-amber-50 text-amber-600', "window.location.href='daily-log.html'")}
+          ${softKpiCard('Service Left', srv.overdue ? 'DUE' : fmtNum(srv.remaining), srv.overdue ? 'Overdue!' : 'km remaining', '🔧', 'bg-purple-50 text-purple-600', "window.location.href='settings.html'")}
+        `;
+      }
+
+      // Service Pill
+      const srv = serviceDueStatus(state);
+      const srvPill = document.getElementById('service-alert-pill');
+      srvPill.classList.remove('hidden');
+      if (srv.overdue) {
+        srvPill.className = 'soft-pill px-3.5 py-1.5 text-xs font-bold flex items-center gap-2 text-rose-600';
+        srvPill.innerHTML = `⚠️ Service Overdue (${fmtNum(srv.current)} km)`;
+      } else {
+        srvPill.className = 'soft-pill px-3.5 py-1.5 text-xs font-semibold flex items-center gap-2 text-slate-600 dark:text-slate-300';
+        srvPill.innerHTML = `🔧 Service in ${fmtNum(srv.remaining)} km`;
+      }
+
+      // Driver Morning Checklist Gate
+      const gateEl = document.getElementById('guide-morning-gate');
+      if (!isAdmin && gateEl) {
+        const today = todayStr();
+        const needStartTour = visibleTours.find(t =>
+          t.status === 'active' &&
+          (!t.endDate || today <= t.endDate) &&
+          !(t.days && t.days[today] && t.days[today].odometer)
+        );
+        if (needStartTour) {
+          gateEl.classList.remove('hidden');
+          gateEl.innerHTML = `
+            <div class="soft-card p-5 sm:p-6 border-l-4 border-l-emerald-500 space-y-4">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">🌅 Morning Pre-Trip Checklist • ${today}</div>
+                  <h2 class="font-display text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5">Start Your Tour, Drive Safely</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">Tour <b>${needStartTour.id}</b> (${needStartTour.startDate} → ${needStartTour.endDate}) — complete today’s start log before driving.</p>
+                </div>
+                <a href="daily-log.html?tour=${encodeURIComponent(needStartTour.id)}" class="w-full sm:w-auto text-center px-5 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-sm transition">
+                  ▶ Get Started
+                </a>
+              </div>
+              <div class="grid grid-cols-3 gap-2.5 sm:gap-3 text-center">
+                <a href="daily-log.html?tour=${encodeURIComponent(needStartTour.id)}" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition">
+                  <div class="text-xl">⏱️</div>
+                  <div class="text-[11px] font-bold mt-1 text-slate-700 dark:text-slate-200">Start Odometer</div>
+                </a>
+                <a href="daily-log.html?tour=${encodeURIComponent(needStartTour.id)}" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition">
+                  <div class="text-xl">⛽</div>
+                  <div class="text-[11px] font-bold mt-1 text-slate-700 dark:text-slate-200">Fuel Level</div>
+                </a>
+                <a href="daily-log.html?tour=${encodeURIComponent(needStartTour.id)}" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition">
+                  <div class="text-xl">🧾</div>
+                  <div class="text-[11px] font-bold mt-1 text-slate-700 dark:text-slate-200">Daily Entries</div>
+                </a>
+              </div>
+              ${srv.overdue ? `
+                <div class="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 font-semibold flex items-center gap-2">
+                  <span>🛢️</span>
+                  <span><b>Check the oil level:</b> Vehicle service is overdue (${fmtNum(srv.current)} km). Check engine oil before you drive.</span>
+                </div>
+              ` : ''}
+            </div>`;
+        } else {
+          gateEl.classList.add('hidden');
+          gateEl.innerHTML = '';
+        }
+      } else if (gateEl) {
+        gateEl.classList.add('hidden');
+      }
+
+      renderTours();
+      if (isAdmin) renderAdminAnalytics();
+    }
+
+    function softKpiCard(title, value, sub, icon, iconBg, onClickJs = '') {
+      const clickAttr = onClickJs ? `onclick="${onClickJs}"` : '';
+      return `
+        <div ${clickAttr} class="soft-card soft-card-hover p-3.5 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 cursor-pointer group min-w-0">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-[11px] sm:text-sm font-medium text-slate-500 dark:text-slate-400 group-hover:text-blue-600 transition truncate">${title}</span>
+            <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl sm:rounded-2xl ${iconBg} flex items-center justify-center text-xs sm:text-sm font-bold group-hover:scale-110 transition shrink-0">${icon}</span>
+          </div>
+          <div class="min-w-0">
+            <div class="font-display font-extrabold text-lg sm:text-2xl xl:text-3xl tracking-tight text-slate-900 dark:text-white font-mono-num truncate">${value}</div>
+            <div class="text-[11px] sm:text-xs text-slate-400 mt-0.5 sm:mt-1 font-medium flex items-center justify-between gap-1">
+              <span class="truncate">${sub}</span>
+              <span class="opacity-0 group-hover:opacity-100 text-blue-500 font-bold transition">→</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTours() {
+      const state = window.AppState;
+      const isAdmin = auth.role === 'admin';
+      let tours = isAdmin ? state.tours : state.tours.filter(t => t.assignedGuide === auth.driverName);
+      // Show active, upcoming, AND ended tours until document handover is completed
+      tours = tours.filter(t =>
+        t.status === 'active' ||
+        t.status === 'upcoming' ||
+        (t.status === 'ended' && !t.docHandoverDate)
+      );
+
+      const grid = document.getElementById('tours-grid');
+      if (tours.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full soft-card p-8 text-center">
+            <div class="text-3xl mb-2">🌴</div>
+            <h3 class="font-display font-bold text-base">No active, upcoming or doc-pending tours</h3>
+            <p class="text-xs text-slate-500 mt-1">Create a new tour or check Tour History in Reports.</p>
+          </div>`;
+        return;
+      }
+
+      const fallbackImgs = ['assets/images/dest-sigiriya.jpg', 'assets/images/dest-kandy.jpg', 'assets/images/dest-galle.jpg'];
+
+      grid.innerHTML = tours.map((t, idx) => {
+        const agg = tourAggregates(t, state.settings);
+        const img = t.destinationImage || fallbackImgs[idx % fallbackImgs.length];
+        const statusStyles = {
+          active: 'bg-emerald-500 text-white',
+          upcoming: 'bg-blue-600 text-white',
+          ended: 'bg-slate-700 text-white',
+          cancelled: 'bg-rose-600 text-white'
+        };
+        const canEndToday = t.status === 'active' && (todayStr() >= t.endDate || isAdmin);
+        const lowCash = t.status === 'active' && agg.adjustedBalance < (Number(state.settings.lowCashLimit) || 5000);
+
+        return `
+          <article class="soft-card soft-card-hover overflow-hidden flex flex-col">
+            <div class="relative h-40 overflow-hidden">
+              <img src="${img}" alt="${t.id}" class="w-full h-full object-cover" />
+              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent"></div>
+              <div class="absolute top-3 left-3 flex items-center gap-2">
+                <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider ${statusStyles[t.status] || statusStyles.upcoming}">
+                  ${t.status === 'ended' ? 'End Tour • Doc Pending' : t.status}
+                </span>
+                ${agg.pendingEntries > 0 ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-400 text-slate-950">${agg.pendingEntries} Pending</span>` : ''}
+              </div>
+              <div class="absolute bottom-3 left-4 right-4 text-white">
+                <div class="text-[11px] font-mono-num text-emerald-300 font-semibold">${t.startDate} → ${t.endDate}</div>
+                <h3 class="font-display font-bold text-lg truncate">${t.id}</h3>
+              </div>
+            </div>
+
+            <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+              <div class="space-y-2 text-xs text-slate-600 dark:text-slate-300">
+                <div class="flex justify-between"><span class="text-slate-400">Guide</span><span class="font-bold">${t.assignedGuide}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Cash in Hand</span><span class="font-mono-num font-bold ${lowCash ? 'text-rose-500' : 'text-emerald-600'}">${fmtRs(agg.adjustedBalance)}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Distance / Eff</span><span class="font-mono-num font-semibold">${fmtNum(agg.km)} km ${agg.efficiency > 0 ? `(${agg.efficiency.toFixed(1)} km/L)` : ''}</span></div>
+                ${isAdmin ? `
+                  <div class="flex justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <span class="text-slate-400">Est. Profit</span>
+                    <span class="font-mono-num font-bold ${agg.afterWastage >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${fmtRs(agg.afterWastage)}</span>
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                ${t.status === 'upcoming' ? `<button onclick="openGetStartedModal('${t.id}')" class="flex-1 py-2.5 px-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition">▶ Get Started</button>` : ''}
+                ${(t.status === 'active' || t.status === 'ended') ? `<a href="daily-log.html?tour=${encodeURIComponent(t.id)}" class="flex-1 text-center py-2.5 px-3 rounded-2xl bg-slate-900 dark:bg-slate-800 text-white font-bold text-xs transition">📋 Daily Log</a>` : ''}
+                ${canEndToday ? `<button onclick="openEndTourModal('${t.id}')" class="py-2.5 px-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">🏁 End</button>` : ''}
+                ${(t.status === 'ended' && !t.docHandoverDate && isAdmin) ? `<button onclick="markDocHanded('${t.id}')" class="py-2.5 px-3 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition">📄 Doc Handover</button>` : ''}
+                ${lowCash && !isAdmin ? `<button onclick="openRequestCashModal('${t.id}')" class="py-2.5 px-3 rounded-2xl bg-rose-50 text-rose-600 font-bold text-xs">💸 Cash</button>` : ''}
+                ${isAdmin ? `<button onclick="openAdminTourModal('${t.id}')" class="py-2.5 px-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold transition">⚙️</button>` : ''}
+              </div>
+            </div>
+          </article>`;
+      }).join('');
+    }
+
+    function renderAdminAnalytics() {
+      const state = window.AppState;
+      const box = document.getElementById('admin-analytics');
+      box.classList.remove('hidden');
+      const guides = state.settings.driverNames || [];
+
+      box.innerHTML = `
+        <div class="lg:col-span-2 soft-card p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Guide Cancel Rate</h3>
+              <p class="text-xs text-slate-500">Started tours in ${todayStr().slice(0, 4)}</p>
+            </div>
+            <a href="outstanding.html" class="soft-pill px-4 py-1.5 text-xs font-bold text-amber-600 hover:bg-amber-50 transition">
+              View Outstanding Receivables →
+            </a>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3">
+            ${guides.map(g => {
+              const cr = guideCancelRate(state, g);
+              return `
+                <div class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
+                  <div>
+                    <div class="font-bold text-xs">${g}</div>
+                    <div class="text-[11px] text-slate-400">${cr.cancelled} cancelled / ${cr.total} started</div>
+                  </div>
+                  <span class="px-3 py-1 rounded-full font-mono-num text-xs font-bold bg-${cr.color}-100 text-${cr.color}-700">${cr.rate.toFixed(1)}%</span>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+    }
+
+    function scrollToOutstanding() {
+      const el = document.getElementById('outstanding-section');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function openActiveToursModal() {
+      const state = window.AppState;
+      const isAdmin = auth.role === 'admin';
+      const active = state.tours.filter(t => t.status === 'active' && (isAdmin || t.assignedGuide === auth.driverName));
+      if (active.length === 1) {
+        window.location.href = `daily-log.html?tour=${encodeURIComponent(active[0].id)}`;
+        return;
+      }
+      openModal('Active Tours', active.length === 0 ? '<p class="text-sm text-slate-500">No active tours running right now.</p>' : `
+        <div class="space-y-3">
+          ${active.map(t => `
+            <a href="daily-log.html?tour=${encodeURIComponent(t.id)}" class="block p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 hover:bg-blue-50 transition">
+              <div class="font-bold text-sm">${t.id} — ${t.assignedGuide}</div>
+              <div class="text-xs text-slate-500">${t.startDate} → ${t.endDate}</div>
+            </a>`).join('')}
+        </div>
+      `);
+    }
+
+    function openDocHandoverModal() {
+      const pending = window.AppState.tours.filter(t => t.status === 'ended' && !t.docHandoverDate);
+      openModal('Pending Doc Handover', pending.length === 0 ? '<p class="text-sm text-slate-500">All ended tours have documents handed over!</p>' : `
+        <div class="space-y-3 text-sm">
+          ${pending.map(t => `
+            <div class="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800">
+              <div>
+                <div class="font-bold">${t.id}</div>
+                <div class="text-xs text-slate-500">${t.startDate} → ${t.endDate} • ${t.assignedGuide}</div>
+              </div>
+              <button onclick="markDocHanded('${t.id}')" class="px-3.5 py-2 rounded-xl bg-purple-600 text-white text-xs font-bold">Mark Handed Over</button>
+            </div>`).join('')}
+        </div>
+      `);
+    }
+
+    function markDocHanded(tourId) {
+      const t = window.AppState.tours.find(x => x.id === tourId);
+      if (t) {
+        t.docHandoverDate = todayStr();
+        t.docHandedOver = true;
+        saveState();
+        closeModal();
+        renderDashboard();
+        showToast(`Docs marked handed over for ${t.id}!`, 'success');
+      }
+    }
+
+    /* Modals (Create, Get Started, End Tour, Cash Request, Admin Manage) */
+    function openCreateTourModal() {
+      const guides = (window.AppState.settings.driverNames || []).map(g => `<option value="${g}">${g}</option>`).join('');
+      openModal('Create New Tour', `
+        <form onsubmit="submitCreateTour(event)" class="space-y-4 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="text-xs font-semibold text-slate-500">Tour ID</label><input id="ct-id" required value="GL-${todayStr().slice(0,4)}-${Math.floor(100+Math.random()*899)}" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
+            <div><label class="text-xs font-semibold text-slate-500">Assigned Guide</label><select id="ct-guide" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700">${guides}</select></div>
+          </div>
+          <div><label class="text-xs font-semibold text-slate-500">Guest Name</label><input id="ct-guest" required placeholder="e.g. Elena & Marcus" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="text-xs font-semibold text-slate-500">Start Date</label><input id="ct-start" type="date" required value="${todayStr()}" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
+            <div><label class="text-xs font-semibold text-slate-500">End Date</label><input id="ct-end" type="date" required value="${todayStr()}" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label class="text-xs font-semibold text-slate-500">Package</label><input id="ct-pkg" type="number" required value="150000" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
+            <div><label class="text-xs font-semibold text-slate-500">Guide Adv</label><input id="ct-gadv" type="number" required value="20000" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
+            <div><label class="text-xs font-semibold text-slate-500">Agent Comm</label><input id="ct-comm" type="number" required value="10000" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
+          </div>
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-blue-600 text-white font-bold">Create Tour</button>
+        </form>
+      `);
+    }
+
+    function submitCreateTour(e) {
+      e.preventDefault();
+      const gAdv = Number(document.getElementById('ct-gadv').value) || 0;
+      const startDate = document.getElementById('ct-start').value;
+      window.AppState.tours.unshift({
+        id: document.getElementById('ct-id').value.trim(),
+        guestName: document.getElementById('ct-guest').value.trim(),
+        startDate, endDate: document.getElementById('ct-end').value,
+        packagePrice: Number(document.getElementById('ct-pkg').value) || 0,
+        guideAdvance: gAdv,
+        advanceLog: gAdv > 0 ? [{ date: startDate, amount: gAdv, note: 'Initial tour advance' }] : [],
+        agentCommission: Number(document.getElementById('ct-comm').value) || 0,
+        companyAdvance: 0, advancePaid: 0, guestExpenseAdvance: 0, deduction: 0, specialPayments: 0,
+        assignedGuide: document.getElementById('ct-guide').value,
+        status: 'upcoming', startKm: null, endKm: null, paymentReceived: false, settlements: [], days: {}
+      });
+      saveState(); closeModal(); renderDashboard(); showToast('Tour created!', 'success');
+    }
+
+    function openGetStartedModal(tourId) {
+      const tour = window.AppState.tours.find(t => t.id === tourId);
+      const alreadyRunning = window.AppState.tours.find(t => t.assignedGuide === tour.assignedGuide && t.status === 'active');
+      if (alreadyRunning) return showToast(`${tour.assignedGuide} already has active tour ${alreadyRunning.id}!`, 'error');
+      openModal(`Get Started — ${tour.id}`, `
+        <form onsubmit="submitGetStarted(event, '${tourId}')" class="space-y-4 text-sm">
+          <div><label class="text-xs font-semibold text-slate-500">Starting Odometer (KM)</label><input id="gs-km" type="number" required value="${getHighestOdometer(window.AppState)}" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+          <div><label class="text-xs font-semibold text-slate-500">Fuel Level: <span id="gs-fuel-lbl" class="text-blue-600 font-bold">8 / 10</span></label><input id="gs-fuel" type="range" min="1" max="10" value="8" oninput="document.getElementById('gs-fuel-lbl').textContent=this.value+' / 10'" class="w-full mt-2 accent-blue-600" /></div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-blue-600 text-white font-bold">Start Tour</button>
+        </form>
+      `);
+    }
+
+    function submitGetStarted(e, tourId) {
+      e.preventDefault();
+      const tour = window.AppState.tours.find(t => t.id === tourId);
+      tour.status = 'active';
+      tour.startKm = Number(document.getElementById('gs-km').value);
+      tour.startFuelSegments = Number(document.getElementById('gs-fuel').value);
+      if (window.AppState.settings.auditEnabled) {
+        const days = dateRangeDays(tour.startDate, tour.endDate);
+        if (days.length >= 3) tour.auditDay = days.slice(1, -1)[Math.floor(Math.random() * (days.length - 2))];
+      }
+      saveState(); closeModal(); renderDashboard(); showToast(`Tour ${tour.id} started!`, 'success');
+    }
+
+    function openEndTourModal(tourId) {
+      const tour = window.AppState.tours.find(t => t.id === tourId);
+      const agg = tourAggregates(tour, window.AppState.settings);
+      openModal(`End Tour — ${tour.id}`, `
+        <form onsubmit="submitEndTour(event, '${tourId}')" class="space-y-4 text-sm">
+          <div class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 flex justify-between"><span>Leftover Cash:</span><span class="font-mono-num font-bold">${fmtRs(agg.adjustedBalance)}</span></div>
+          <div><label class="text-xs font-semibold text-slate-500">Ending Odometer (KM)</label><input id="et-km" type="number" required value="${agg.highestKm || tour.startKm}" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+          <div><label class="text-xs font-semibold text-slate-500">Ending Fuel (1–10)</label><input id="et-fuel" type="number" min="0" max="10" required value="5" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+          <label class="flex items-center gap-2"><input id="et-handed" type="checkbox" checked class="w-4 h-4 accent-blue-600" /><span>Leftover cash handed over</span></label>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-amber-500 text-slate-950 font-bold">Complete & Lock Tour</button>
+        </form>
+      `);
+    }
+
+    function submitEndTour(e, tourId) {
+      e.preventDefault();
+      const tour = window.AppState.tours.find(t => t.id === tourId);
+      const agg = tourAggregates(tour, window.AppState.settings);
+      const handed = document.getElementById('et-handed').checked;
+      tour.status = 'ended';
+      tour.endKm = Number(document.getElementById('et-km').value);
+      tour.endFuelSegments = Number(document.getElementById('et-fuel').value);
+      tour.cashHandedOver = handed;
+      if (!handed && agg.adjustedBalance > 0) {
+        window.AppState.driverDeductions.push({ id: uid('ded'), tourId: tour.id, guideName: tour.assignedGuide, amount: agg.adjustedBalance, date: todayStr(), reason: 'Kept leftover cash' });
+      }
+      saveState(); closeModal(); renderDashboard(); showToast(`Tour ${tour.id} ended!`, 'success');
+    }
+
+    function openRequestCashModal(tourId) {
+      openModal('Request Cash', `
+        <form onsubmit="submitCashReq(event, '${tourId}')" class="space-y-4 text-sm">
+          <input id="cr-amt" type="number" required value="10000" class="w-full px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
+          <input id="cr-reason" required placeholder="Reason (e.g. Fuel & tolls)" class="w-full px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" />
+          <button type="submit" class="w-full py-3 rounded-2xl bg-blue-600 text-white font-bold">Send Request</button>
+        </form>
+      `);
+    }
+
+    function submitCashReq(e, tourId) {
+      e.preventDefault();
+      window.AppState.cashRequests.push({ id: uid('creq'), tourId, guideName: auth.driverName, amount: Number(document.getElementById('cr-amt').value) || 0, reason: document.getElementById('cr-reason').value.trim(), date: todayStr(), status: 'pending' });
+      saveState(); closeModal(); showToast('Cash request sent!', 'success');
+    }
+
+    function openAdminTourModal(tourId) {
+      const t = window.AppState.tours.find(x => x.id === tourId);
+      if (t.status === 'ended' && t.docHandoverDate) {
+        const pw = prompt(`Tour ${t.id} documents are handed over (Locked).\nEnter Admin Password to edit:`);
+        if (pw === null) return;
+        if (pw.trim() !== String(window.AppState.settings.adminPassword || '123456').trim()) {
+          return showToast('Incorrect password! Edit denied.', 'error');
+        }
+      }
+      const agg = tourAggregates(t, window.AppState.settings);
+      const guides = (window.AppState.settings.driverNames || []).map(g => `<option value="${g}" ${g === t.assignedGuide ? 'selected' : ''}>${g}</option>`).join('');
+      openModal(`Manage Tour — ${t.id}`, `
+        <div class="space-y-4 text-sm">
+          <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 space-y-1">
+            <div class="flex justify-between"><span>Receivable:</span><span class="font-mono-num font-bold">${fmtRs(agg.receivable)}</span></div>
+            <div class="flex justify-between"><span>Profit (After Wastage):</span><span class="font-mono-num font-bold text-emerald-600">${fmtRs(agg.afterWastage)}</span></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="adminAddCash('${t.id}')" class="py-2.5 rounded-xl bg-blue-50 text-blue-600 font-bold text-xs">+ Add Cash</button>
+            <button onclick="adminTogglePaid('${t.id}')" class="py-2.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold text-xs">${t.paymentReceived ? '✓ Paid' : 'Mark Paid'}</button>
+          </div>
+          <div class="flex gap-2">
+            <select id="adm-reassign" class="flex-1 px-3 py-2 rounded-xl border dark:bg-slate-800 dark:border-slate-700">${guides}</select>
+            <button onclick="adminReassign('${t.id}')" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs">Reassign</button>
+          </div>
+          <div class="flex gap-2">
+            ${t.status === 'ended' ? `<button onclick="adminReopen('${t.id}')" class="flex-1 py-2.5 rounded-xl bg-sky-500 text-white font-bold text-xs">Reopen</button>` : ''}
+            ${t.status !== 'cancelled' ? `<button onclick="adminCancel('${t.id}')" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-xs">Cancel</button>` : ''}
+          </div>
+        </div>
+      `);
+    }
+
+    function adminAddCash(id) { const amt = Number(prompt('Cash handed to guide (Rs.):', '5000')); if (!amt) return; const t = window.AppState.tours.find(x => x.id === id); t.guideAdvance = (Number(t.guideAdvance)||0)+amt; t.advanceLog = t.advanceLog||[]; t.advanceLog.push({date:todayStr(),amount:amt,note:'Admin Add Cash'}); saveState(); closeModal(); renderDashboard(); }
+    function adminTogglePaid(id) { const t = window.AppState.tours.find(x => x.id === id); t.paymentReceived = !t.paymentReceived; t.paymentReceivedDate = t.paymentReceived ? todayStr() : ''; saveState(); closeModal(); renderDashboard(); }
+    function adminReassign(id) { const t = window.AppState.tours.find(x => x.id === id); t.assignedGuide = document.getElementById('adm-reassign').value; saveState(); closeModal(); renderDashboard(); }
+    function adminReopen(id) { window.AppState.tours.find(x => x.id === id).status = 'active'; saveState(); closeModal(); renderDashboard(); }
+    function adminCancel(id) { window.AppState.tours.find(x => x.id === id).status = 'cancelled'; saveState(); closeModal(); renderDashboard(); }
+
+    window.addEventListener('golanka-sync-update', () => { if (auth) renderDashboard(); });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      auth = requireAuth(['admin', 'guide']);
+      if (!auth) return;
+      renderNavbar('dashboard');
+      renderDashboard();
+    });
+  </script>
+</body>
+</html>

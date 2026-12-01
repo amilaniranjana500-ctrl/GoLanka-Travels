@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Log — GoLanka Travels</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+  <div id="app-navbar"></div>
+
+  <main class="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-5 sm:space-y-6">
+    <!-- Top Tour & Date Bar -->
+    <section class="soft-card p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 animate-fade-up">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full md:w-auto">
+        <div class="min-w-0">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Select Tour</label>
+          <select id="dl-tour-select" onchange="onTourChange()" class="w-full mt-1 px-3.5 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-sm font-bold"></select>
+        </div>
+        <div class="min-w-0">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Tour Date</label>
+          <select id="dl-date-select" onchange="onDateChange()" class="w-full mt-1 px-3.5 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-sm font-mono-num font-bold"></select>
+        </div>
+      </div>
+
+      <div id="dl-status-badges" class="flex flex-wrap items-center gap-2"></div>
+    </section>
+
+    <!-- Main Grid -->
+    <div id="dl-content" class="grid lg:grid-cols-12 gap-6 animate-fade-up stagger-1">
+      <!-- Left Column: All Days Table (when ALL) OR Day Telemetry, Expenses & Income -->
+      <div id="all-days-summary" class="hidden lg:col-span-8 space-y-5"></div>
+      <div id="day-editor-col" class="lg:col-span-8 space-y-6">
+
+        <!-- Audit Day Banner -->
+        <div id="audit-banner" class="hidden rounded-3xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display font-bold text-amber-900 dark:text-amber-300">📸 Random Audit Day — Dashboard Photo Required</h3>
+            <span id="audit-status-pill" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-200 text-amber-900">Pending</span>
+          </div>
+          <p class="text-xs text-amber-800 dark:text-amber-200">Submit your odometer, fuel level, and a live dashboard photo. Once submitted, this day locks.</p>
+          <div class="flex flex-wrap items-center gap-3">
+            <input id="audit-photo-input" type="file" accept="image/*" class="text-xs" />
+            <button onclick="submitAuditDay()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">Submit & Lock Audit</button>
+          </div>
+        </div>
+
+        <!-- Odometer, Location & 10-Segment Fuel Gauge -->
+        <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-4 sm:space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-display font-bold text-base sm:text-lg">📍 Route, Odometer & Fuel Gauge</h2>
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <label class="flex items-center gap-1.5 cursor-pointer font-semibold">
+                <input id="dl-colombo" type="checkbox" onchange="toggleColomboDay()" class="w-4 h-4 accent-emerald-500" />
+                Colombo Day (Lunch Only)
+              </label>
+              <label id="admin-flight-wrap" class="hidden flex items-center gap-1.5 cursor-pointer font-semibold text-sky-600 dark:text-sky-400">
+                <input id="dl-flight-mark" type="checkbox" onchange="toggleFlightMark()" class="w-4 h-4 accent-sky-500" />
+                Flight Mark (Freeze)
+              </label>
+              <label id="admin-nosal-wrap" class="hidden flex items-center gap-1.5 cursor-pointer font-semibold text-rose-600 dark:text-rose-400">
+                <input id="dl-no-salary" type="checkbox" onchange="toggleNoSalary()" class="w-4 h-4 accent-rose-500" />
+                No Salary
+              </label>
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Current Location / Stop</label>
+              <div class="flex gap-2 mt-1">
+                <input id="dl-location" placeholder="e.g. Ella, Sri Lanka" class="flex-1 min-w-0 px-3.5 py-2.5 min-h-[44px] rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-sm" />
+                <button onclick="estimateRouteKm()" title="Estimate KM via OSRM" class="px-3 py-2.5 min-h-[44px] shrink-0 whitespace-nowrap rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold">🗺️ Est. KM</button>
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Ending Odometer Today (KM)</label>
+              <div class="flex gap-2 mt-1">
+                <input id="dl-odometer" type="number" inputmode="numeric" placeholder="Required for daily salary" class="flex-1 min-w-0 px-3.5 py-2.5 min-h-[44px] rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700 text-sm" />
+                <button onclick="saveTelemetry()" class="px-4 py-2.5 min-h-[44px] shrink-0 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">Save</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 10-Segment Fuel Gauge -->
+          <div class="pt-2">
+            <div class="flex items-center justify-between text-xs mb-2">
+              <span class="font-semibold text-slate-500">10-Segment Fuel Gauge (Tap segment)</span>
+              <span id="fuel-readout" class="font-mono-num font-bold text-emerald-600 dark:text-emerald-400">0 / 10 (0 L)</span>
+            </div>
+            <div id="fuel-gauge-bars" class="grid grid-cols-10 gap-1 sm:gap-1.5 h-10 sm:h-8"></div>
+          </div>
+        </section>
+
+        <!-- Add Expense Card -->
+        <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-4">
+          <h2 class="font-display font-bold text-base sm:text-lg">🧾 Log Expense</h2>
+
+          <form onsubmit="addExpense(event)" class="grid sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-4">
+              <label class="text-xs font-semibold text-slate-500">Category</label>
+              <select id="exp-cat" onchange="onExpCatChange()" class="w-full mt-1 px-3 py-2.5 min-h-[44px] rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-sm font-semibold"></select>
+            </div>
+            <div id="fuel-liters-wrap" class="hidden sm:col-span-2">
+              <label class="text-xs font-semibold text-slate-500">Liters</label>
+              <input id="exp-liters" type="number" step="0.1" inputmode="decimal" oninput="calcFuelAmount()" placeholder="20" class="w-full mt-1 px-3 py-2.5 min-h-[44px] rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700 text-sm" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="text-xs font-semibold text-slate-500">Amount (Rs.)</label>
+              <input id="exp-amount" type="number" inputmode="numeric" required placeholder="450" class="w-full mt-1 px-3 py-2.5 min-h-[44px] rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700 text-sm" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="text-xs font-semibold text-slate-500">Note</label>
+              <input id="exp-note" placeholder="Optional" class="w-full mt-1 px-3 py-2.5 min-h-[44px] rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-sm" />
+            </div>
+            <div class="sm:col-span-12 flex justify-end">
+              <button type="submit" class="w-full sm:w-auto px-5 py-3 sm:py-2.5 rounded-xl bg-slate-900 dark:bg-emerald-500 dark:text-slate-950 text-white font-bold text-xs hover:opacity-90 transition">+ Add Expense</button>
+            </div>
+          </form>
+
+          <div id="expenses-list" class="space-y-2 pt-2"></div>
+        </section>
+
+        <!-- Add Income & Video Rewards Card -->
+        <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-4">
+          <h2 class="font-display font-bold text-base sm:text-lg">💵 Log Commission / Extra Transport</h2>
+          <form onsubmit="addIncome(event)" class="grid sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-4">
+              <label class="text-xs font-semibold text-slate-500">Category</label>
+              <select id="inc-cat" class="w-full mt-1 px-3 py-2.5 min-h-[44px] rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-sm"></select>
+            </div>
+            <div class="sm:col-span-3">
+              <label class="text-xs font-semibold text-slate-500">Amount (Rs.)</label>
+              <input id="inc-amount" type="number" inputmode="numeric" required placeholder="4000" class="w-full mt-1 px-3 py-2.5 min-h-[44px] rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700 text-sm" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="text-xs font-semibold text-slate-500">Note</label>
+              <input id="inc-note" placeholder="Details" class="w-full mt-1 px-3 py-2.5 min-h-[44px] rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-sm" />
+            </div>
+            <div class="sm:col-span-2">
+              <button type="submit" class="w-full py-3 sm:py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">+ Add</button>
+            </div>
+          </form>
+
+          <div id="income-list" class="space-y-2 pt-2"></div>
+
+          <!-- Video Rewards -->
+          <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+            <div>
+              <div class="font-bold text-sm">🎥 Video Rewards</div>
+              <div class="text-xs text-slate-500">Rs. 250 / clip • Rs. 500 airport video (Admin approves)</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="text-xs font-semibold">Clips:
+                <input id="vid-clips" type="number" inputmode="numeric" min="0" value="0" class="w-16 ml-1 px-2.5 py-1.5 rounded-lg border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
+              </label>
+              <label class="flex items-center gap-1.5 text-xs font-semibold">
+                <input id="vid-airport" type="checkbox" class="w-4 h-4 accent-emerald-500" /> Airport
+              </label>
+              <button onclick="saveVideoClaim()" class="flex-1 sm:flex-none px-4 py-2.5 sm:py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs">Claim</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Live Day / All Days Summary Card -->
+      <aside class="lg:col-span-4 space-y-6">
+        <div class="rounded-3xl bg-slate-900 text-white p-5 sm:p-6 shadow-xl space-y-5 lg:sticky lg:top-24">
+          <div class="flex items-center justify-between gap-2">
+            <h3 id="summary-card-title" class="font-display font-bold text-lg">📊 Live Day Summary</h3>
+            <span id="sal-eligible-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold"></span>
+          </div>
+
+          <div id="day-breakdown" class="space-y-2.5 text-sm"></div>
+
+          <div class="pt-4 border-t border-white/10">
+            <div id="summary-total-label" class="text-xs text-slate-400 uppercase font-semibold">Day Salary Total</div>
+            <div id="day-salary-total" class="font-mono-num text-3xl font-extrabold text-emerald-400 mt-1">Rs. 0</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/calculations.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    let auth = null;
+    let currentTour = null;
+    let currentDate = null;
+    let selectedExpCat = 'Breakfast';
+    const unlockedEndedTours = {};
+
+    function getDayObj(create = false) {
+      if (!currentTour || !currentDate) return null;
+      currentTour.days = currentTour.days || {};
+      if (!currentTour.days[currentDate] && create) {
+        currentTour.days[currentDate] = {
+          date: currentDate, location: '', isColombo: false, flightMark: false,
+          noSalary: false, odometer: null, fuelSegments: 5, videoClips: 0,
+          airportVideo: false, videoApproved: false, expenses: [], income: []
+        };
+      }
+      return currentTour.days[currentDate] || null;
+    }
+
+    function isDayLocked() {
+      if (!currentTour) return true;
+      // ALL ended tours are locked for editing unless unlocked with Admin Password
+      if (currentTour.status === 'ended' && !unlockedEndedTours[currentTour.id]) {
+        return true;
+      }
+      if (auth.role === 'admin') return false;
+      if (currentTour.status === 'cancelled') return true;
+      if (currentTour.auditDay === currentDate && currentTour.auditSubmitted) return true;
+      if (currentDate < todayStr() && !window.AppState.settings.allowPastDaysEdit) return true;
+      return false;
+    }
+
+    function unlockEndedTour() {
+      const pw = prompt(`Tour ${currentTour.id} is Ended (Locked).\nEnter Admin Password to edit logs:`);
+      if (pw === null) return;
+      if (pw.trim() !== String(window.AppState.settings.adminPassword || '123456').trim()) {
+        return showToast('Incorrect password!', 'error');
+      }
+      unlockedEndedTours[currentTour.id] = true;
+      renderDay();
+      showToast(`Unlocked ${currentTour.id} for editing. Click Save & Lock when done.`, 'success');
+    }
+
+    function saveAndLockEndedTour() {
+      saveState();
+      if (currentTour.status === 'ended') {
+        delete unlockedEndedTours[currentTour.id];
+      }
+      renderDay();
+      showToast('Changes saved & tour log locked!', 'success');
+    }
+
+    function initSelectors() {
+      const state = window.AppState;
+      const isAdmin = auth.role === 'admin';
+      const tours = state.tours.filter(t => (isAdmin || t.assignedGuide === auth.driverName) && t.status !== 'cancelled' && t.status !== 'upcoming');
+
+      const tourSel = document.getElementById('dl-tour-select');
+      if (tours.length === 0) {
+        document.getElementById('dl-content').innerHTML = `
+          <div class="col-span-full rounded-3xl bg-white dark:bg-slate-900 border p-10 text-center">
+            <h3 class="font-display font-bold text-lg">No Active or Ended Tours</h3>
+            <p class="text-sm text-slate-500 mt-1">Start an upcoming tour from the Dashboard first.</p>
+            <a href="dashboard.html" class="inline-block mt-4 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm">Go to Dashboard</a>
+          </div>`;
+        return;
+      }
+
+      tourSel.innerHTML = tours.map(t => `<option value="${t.id}">${t.id}</option>`).join('');
+      const urlTour = new URLSearchParams(window.location.search).get('tour');
+      if (urlTour && tours.some(t => t.id === urlTour)) tourSel.value = urlTour;
+
+      onTourChange();
+    }
+
+    function onTourChange() {
+      const id = document.getElementById('dl-tour-select').value;
+      currentTour = window.AppState.tours.find(t => t.id === id);
+      const dates = dateRangeDays(currentTour.startDate, currentTour.endDate);
+      const dateSel = document.getElementById('dl-date-select');
+      dateSel.innerHTML = `<option value="ALL">📊 All Days Summary (${dates.length} days)</option>` +
+        dates.map(d => `<option value="${d}">${d}${d === todayStr() ? ' (Today)' : ''}</option>`).join('');
+      if (dates.includes(todayStr())) dateSel.value = todayStr();
+      else if (dates.length > 0) dateSel.value = 'ALL';
+      onDateChange();
+    }
+
+    function onDateChange() {
+      currentDate = document.getElementById('dl-date-select').value;
+      if (currentDate === 'ALL') {
+        document.getElementById('day-editor-col').classList.add('hidden');
+        document.getElementById('all-days-summary').classList.remove('hidden');
+        renderAllDaysSummary();
+      } else {
+        document.getElementById('all-days-summary').classList.add('hidden');
+        document.getElementById('day-editor-col').classList.remove('hidden');
+        renderDay();
+      }
+    }
+
+    function jumpToDate(d) {
+      document.getElementById('dl-date-select').value = d;
+      onDateChange();
+    }
+
+    function renderAllDaysSummary() {
+      const box = document.getElementById('all-days-summary');
+      const state = window.AppState;
+      const agg = tourAggregates(currentTour, state.settings);
+      const dates = dateRangeDays(currentTour.startDate, currentTour.endDate);
+
+      let totalSouvenir = 0, totalNetComm = 0, totalDailyRate = 0, totalVideo = 0;
+      for (const d of Object.values(currentTour.days || {})) {
+        const dt = dayTotals(currentTour, d);
+        const ds = daySalary(currentTour, d, state.settings);
+        totalSouvenir += dt.souvenirExpenses;
+        totalNetComm += dt.netCommission;
+        totalDailyRate += ds.dailyRate;
+        totalVideo += ds.videoBonus;
+      }
+
+      // Update status badges
+      const badges = [];
+      if (currentTour.status === 'ended' && !unlockedEndedTours[currentTour.id]) {
+        badges.push(`<button onclick="unlockEndedTour()" class="px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 hover:bg-rose-200 transition">🔒 Ended Tour • Unlock with Password</button>`);
+      }
+      document.getElementById('dl-status-badges').innerHTML = badges.join('');
+
+      // Populate the sleek Dark Summary Card on the right!
+      document.getElementById('summary-card-title').textContent = '📊 All Days Summary';
+      const badge = document.getElementById('sal-eligible-badge');
+      badge.textContent = `${dates.length} Days • ${fmtNum(agg.km)} km`;
+      badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300';
+
+      document.getElementById('day-breakdown').innerHTML = `
+        <div class="flex justify-between text-slate-300"><span>Approved Income</span><span class="font-mono-num">${fmtRs(agg.totalIncome)}</span></div>
+        <div class="flex justify-between text-slate-300"><span>Souvenir Deduction</span><span class="font-mono-num text-rose-400">-${fmtRs(totalSouvenir)}</span></div>
+        <div class="flex justify-between text-slate-300"><span>Net Commission (50/50)</span><span class="font-mono-num">${fmtRs(totalNetComm)}</span></div>
+        <div class="flex justify-between text-slate-300"><span>Guide Share (Comm + ET)</span><span class="font-mono-num text-emerald-300">${fmtRs(agg.totalGuideShare)}</span></div>
+        <div class="flex justify-between text-slate-300"><span>Admin Share</span><span class="font-mono-num text-amber-300">${fmtRs(agg.totalAdminShare)}</span></div>
+        <div class="flex justify-between text-slate-300 pt-2 border-t border-white/10"><span>Total Daily Rate</span><span class="font-mono-num">${fmtRs(totalDailyRate)}</span></div>
+        <div class="flex justify-between text-slate-300"><span>Video Bonus</span><span class="font-mono-num">${fmtRs(totalVideo)}</span></div>
+        <div class="flex justify-between text-slate-300 pt-2 border-t border-white/10"><span>Total Expenses</span><span class="font-mono-num text-rose-400">${fmtRs(agg.totalExpenses)}</span></div>
+        <div class="flex justify-between text-slate-300"><span>Cash in Hand</span><span class="font-mono-num text-sky-300">${fmtRs(agg.adjustedBalance)}</span></div>
+      `;
+      document.getElementById('summary-total-label').textContent = 'Tour Guide Salary Total';
+      document.getElementById('day-salary-total').textContent = fmtRs(agg.totalSalary);
+
+      // Clean Day-by-Day Table on the left
+      box.innerHTML = `
+        <div class="soft-card p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-display font-bold text-base sm:text-lg">Day-by-Day Details (${dates.length} Days)</h2>
+            <span class="text-xs text-slate-400">Tap any row to open day</span>
+          </div>
+          <div class="overflow-x-auto -mx-2 px-2">
+            <table class="w-full text-left text-xs whitespace-nowrap">
+              <thead class="border-b dark:border-slate-800 text-slate-400 uppercase">
+                <tr>
+                  <th class="py-2.5 pr-3">Date</th>
+                  <th class="py-2.5 pr-3">Location</th>
+                  <th class="py-2.5 pr-3 text-right">Odometer</th>
+                  <th class="py-2.5 pr-3 text-right">Expenses</th>
+                  <th class="py-2.5 pr-3 text-right">Income</th>
+                  <th class="py-2.5 text-right">Day Salary</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
+                ${dates.map(dt => {
+                  const d = currentTour.days?.[dt];
+                  const tot = dayTotals(currentTour, d);
+                  const sal = daySalary(currentTour, d, state.settings);
+                  return `
+                    <tr onclick="jumpToDate('${dt}')" class="hover:bg-blue-50/70 dark:hover:bg-slate-800/60 cursor-pointer transition">
+                      <td class="py-3 pr-3 font-mono-num font-bold text-blue-600">${dt}</td>
+                      <td class="py-3 pr-3">${d?.location || '<span class="text-slate-400">—</span>'}</td>
+                      <td class="py-3 pr-3 text-right font-mono-num">${d?.odometer ? fmtNum(d.odometer)+' km' : '—'}</td>
+                      <td class="py-3 pr-3 text-right font-mono-num text-rose-500">${fmtRs(tot.totalExpenses)}</td>
+                      <td class="py-3 pr-3 text-right font-mono-num text-emerald-600">${fmtRs(tot.totalIncome)}</td>
+                      <td class="py-3 text-right font-mono-num font-bold">${fmtRs(sal.total)}</td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDay() {
+      const day = getDayObj(false);
+      const isAdmin = auth.role === 'admin';
+      const locked = isDayLocked();
+
+      // Status badges
+      const badges = [];
+      if (currentTour.status === 'ended' && !unlockedEndedTours[currentTour.id]) {
+        badges.push(`<button onclick="unlockEndedTour()" class="px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 hover:bg-rose-200 transition">🔒 Ended Tour • Unlock with Password</button>`);
+      } else if (currentTour.status === 'ended' && unlockedEndedTours[currentTour.id]) {
+        badges.push(`<button onclick="saveAndLockEndedTour()" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-500 text-white hover:bg-emerald-600 shadow-sm transition">💾 Save &amp; Lock</button>`);
+      } else if (locked) {
+        badges.push('<span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">🔒 Locked</span>');
+      }
+      if (day?.flightMark) badges.push('<span class="px-3 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-700">✈️ Flight Mark (Expenses Excluded)</span>');
+      if (currentTour.auditDay === currentDate) badges.push('<span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">📸 Audit Day</span>');
+      document.getElementById('dl-status-badges').innerHTML = badges.join('');
+
+      // Audit banner
+      const auditBanner = document.getElementById('audit-banner');
+      if (currentTour.auditDay === currentDate) {
+        auditBanner.classList.remove('hidden');
+        document.getElementById('audit-status-pill').textContent = currentTour.auditSubmitted ? 'Submitted & Locked' : 'Required Today';
+      } else {
+        auditBanner.classList.add('hidden');
+      }
+
+      if (isAdmin) {
+        document.getElementById('admin-flight-wrap').classList.remove('hidden');
+        document.getElementById('admin-nosal-wrap').classList.remove('hidden');
+      }
+
+      document.getElementById('dl-location').value = day?.location || '';
+      document.getElementById('dl-odometer').value = day?.odometer || '';
+      document.getElementById('dl-colombo').checked = !!day?.isColombo;
+      document.getElementById('dl-flight-mark').checked = !!day?.flightMark;
+      document.getElementById('dl-no-salary').checked = !!day?.noSalary;
+      document.getElementById('vid-clips').value = day?.videoClips || 0;
+      document.getElementById('vid-airport').checked = !!day?.airportVideo;
+
+      renderFuelGauge(day?.fuelSegments ?? 5);
+      renderExpenseTiles(!!day?.isColombo);
+      renderIncomeCategories();
+      renderLists(day);
+      renderDaySummary(day);
+    }
+
+    function renderFuelGauge(segments) {
+      const cap = Number(window.AppState.settings.fuelTankCapacity) || 40;
+      const liters = fuelLevelLiters(segments, cap);
+      document.getElementById('fuel-readout').textContent = `${segments} / 10 (${liters.toFixed(0)} L)`;
+      const wrap = document.getElementById('fuel-gauge-bars');
+      wrap.innerHTML = Array.from({ length: 10 }, (_, i) => {
+        const idx = i + 1;
+        const active = idx <= segments;
+        const color = !active ? 'bg-slate-200 dark:bg-slate-800'
+          : idx <= 2 ? 'bg-rose-500'
+          : idx <= 5 ? 'bg-amber-400'
+          : 'bg-emerald-500';
+        return `<button type="button" onclick="setFuelSegments(${idx})" class="fuel-segment rounded-lg ${color}"></button>`;
+      }).join('');
+    }
+
+    function setFuelSegments(seg) {
+      if (isDayLocked()) return showToast('Day is locked!', 'error');
+      const day = getDayObj(true);
+      day.fuelSegments = seg;
+      saveState();
+      renderFuelGauge(seg);
+    }
+
+    function renderExpenseTiles(isColombo) {
+      const cats = (window.AppState.settings.expenseCategories || []).filter(c => {
+        if (isColombo && (c === 'Breakfast' || c === 'Dinner')) return false;
+        return true;
+      });
+      if (!cats.includes(selectedExpCat)) selectedExpCat = cats[0] || 'Lunch';
+      const sel = document.getElementById('exp-cat');
+      sel.innerHTML = cats.map(c => `<option value="${c}" ${c === selectedExpCat ? 'selected' : ''}>${c}</option>`).join('');
+      document.getElementById('fuel-liters-wrap').classList.toggle('hidden', selectedExpCat !== 'Fuel');
+    }
+
+    function onExpCatChange() {
+      selectedExpCat = document.getElementById('exp-cat').value;
+      document.getElementById('fuel-liters-wrap').classList.toggle('hidden', selectedExpCat !== 'Fuel');
+    }
+
+    function calcFuelAmount() {
+      const liters = Number(document.getElementById('exp-liters').value) || 0;
+      const price = Number(window.AppState.settings.fuelPrice) || 350;
+      document.getElementById('exp-amount').value = Math.round(liters * price);
+    }
+
+    function renderIncomeCategories() {
+      const cats = window.AppState.settings.incomeCategories || [];
+      document.getElementById('inc-cat').innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function saveTelemetry() {
+      if (isDayLocked()) return showToast('Day is locked!', 'error');
+      const day = getDayObj(true);
+      day.location = document.getElementById('dl-location').value.trim();
+      const odo = document.getElementById('dl-odometer').value;
+      day.odometer = odo ? Number(odo) : null;
+      saveState();
+      renderDay();
+      showToast('Odometer & location saved!', 'success');
+    }
+
+    function toggleColomboDay() {
+      if (isDayLocked()) return showToast('Day is locked!', 'error');
+      const day = getDayObj(true);
+      day.isColombo = document.getElementById('dl-colombo').checked;
+      saveState();
+      renderDay();
+    }
+
+    function toggleFlightMark() {
+      const day = getDayObj(true);
+      day.flightMark = document.getElementById('dl-flight-mark').checked;
+      saveState();
+      renderDay();
+    }
+
+    function toggleNoSalary() {
+      const day = getDayObj(true);
+      day.noSalary = document.getElementById('dl-no-salary').checked;
+      saveState();
+      renderDay();
+    }
+
+    function addExpense(e) {
+      e.preventDefault();
+      if (isDayLocked()) return showToast('Cannot add expenses to a locked day!', 'error');
+
+      const day = getDayObj(true);
+      const amt = Number(document.getElementById('exp-amount').value) || 0;
+      const note = document.getElementById('exp-note').value.trim();
+      const liters = selectedExpCat === 'Fuel' ? (Number(document.getElementById('exp-liters').value) || 0) : null;
+      const isMeal = ['Breakfast', 'Lunch', 'Dinner'].includes(selectedExpCat);
+      const settings = window.AppState.settings;
+
+      let status = 'approved';
+      if (auth.role !== 'admin') {
+        if (selectedExpCat === 'Guest Expenses by Company') {
+          status = 'pending';
+          showToast('Guest Expense sent to Admin for approval.', 'info');
+        } else if (isMeal && amt > (Number(settings.mealApprovalLimit) || 700)) {
+          status = 'pending';
+          showToast(`Meal over Rs. ${settings.mealApprovalLimit} — marked Pending for Admin!`, 'warning');
+        } else if (isMeal && amt > (Number(settings.mealBudget) || 500)) {
+          showToast(`Heads up: Meal exceeds budget of Rs. ${settings.mealBudget}`, 'warning');
+        }
+      }
+
+      day.expenses.push({ id: uid('exp'), category: selectedExpCat, amount: amt, liters, note, status, by: auth.role });
+      saveState();
+      document.getElementById('exp-amount').value = '';
+      document.getElementById('exp-note').value = '';
+      renderDay();
+    }
+
+    function addIncome(e) {
+      e.preventDefault();
+      if (isDayLocked()) return showToast('Day is locked!', 'error');
+      const day = getDayObj(true);
+      const cat = document.getElementById('inc-cat').value;
+      const amt = Number(document.getElementById('inc-amount').value) || 0;
+      const note = document.getElementById('inc-note').value.trim();
+
+      let status = 'approved';
+      let guidePortion = 0;
+      if (cat === 'Extra Transport') {
+        if (auth.role === 'admin') {
+          guidePortion = Number(prompt('Enter Guide portion for Extra Transport (Rs.):', '2000')) || 0;
+        } else {
+          status = 'pending';
+          showToast('Extra Transport sent to Admin to set guide/admin split.', 'info');
+        }
+      }
+
+      day.income.push({ id: uid('inc'), category: cat, amount: amt, guidePortion, note, status, by: auth.role });
+      saveState();
+      document.getElementById('inc-amount').value = '';
+      document.getElementById('inc-note').value = '';
+      renderDay();
+    }
+
+    function saveVideoClaim() {
+      if (isDayLocked()) return showToast('Day is locked!', 'error');
+      const day = getDayObj(true);
+      day.videoClips = Number(document.getElementById('vid-clips').value) || 0;
+      day.airportVideo = document.getElementById('vid-airport').checked;
+      day.videoApproved = auth.role === 'admin';
+      saveState();
+      renderDay();
+      showToast(auth.role === 'admin' ? 'Video reward approved!' : 'Video reward claimed (pending Admin)!', 'success');
+    }
+
+    function submitAuditDay() {
+      const file = document.getElementById('audit-photo-input').files[0];
+      if (!file) return showToast('Please attach a live dashboard photo!', 'error');
+      const day = getDayObj(true);
+      if (!day.odometer) return showToast('Please enter & save today’s odometer first!', 'error');
+      currentTour.auditSubmitted = true;
+      saveState();
+      renderDay();
+      showToast('Audit submitted & day locked!', 'success');
+    }
+
+    async function estimateRouteKm() {
+      const loc = document.getElementById('dl-location').value.trim();
+      if (!loc) return showToast('Enter a destination name first (e.g. Ella, Sri Lanka)', 'warning');
+      try {
+        showToast('Calculating road distance via OpenStreetMap...', 'info');
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(loc + ', Sri Lanka')}&limit=1`);
+        const data = await res.json();
+        if (!data.length) return showToast('Location not found on map', 'error');
+        const destLat = data[0].lat, destLon = data[0].lon;
+        // Estimate from Colombo (6.9271, 79.8612) or previous day
+        const osrm = await fetch(`https://router.project-osrm.org/route/v1/driving/79.8612,6.9271;${destLon},${destLat}?overview=false`);
+        const rData = await osrm.json();
+        const distKm = Math.round((rData.routes?.[0]?.distance || 0) / 1000);
+        const prevOdo = Number(currentTour.startKm) || 45000;
+        const isFirstStop = Object.keys(currentTour.days || {}).length <= 1;
+        const buffer = isFirstStop ? 0 : (Number(window.AppState.settings.cityTourKm) || 30);
+        document.getElementById('dl-odometer').value = prevOdo + distKm + buffer;
+        showToast(`Estimated ${distKm} km + ${buffer} km city buffer!`, 'success');
+      } catch {
+        showToast('Could not reach OSRM routing service.', 'error');
+      }
+    }
+
+    function renderLists(day) {
+      const expEl = document.getElementById('expenses-list');
+      const incEl = document.getElementById('income-list');
+      const expenses = day?.expenses || [];
+      const income = day?.income || [];
+
+      expEl.innerHTML = expenses.map(e => `
+        <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-xs">
+          <div>
+            <span class="font-bold">${e.category}</span>
+            ${e.status === 'pending' ? '<span class="ml-2 px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 font-bold text-[10px]">PENDING</span>' : ''}
+            <div class="text-slate-400">${e.note || ''}</div>
+          </div>
+          <span class="font-mono-num font-bold">${fmtRs(e.amount)}</span>
+        </div>
+      `).join('') || '<p class="text-xs text-slate-400">No expenses logged today.</p>';
+
+      incEl.innerHTML = income.map(i => `
+        <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-xs">
+          <div>
+            <span class="font-bold">${i.category}</span>
+            ${i.status === 'pending' ? '<span class="ml-2 px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 font-bold text-[10px]">PENDING</span>' : ''}
+            <div class="text-slate-400">${i.note || ''}</div>
+          </div>
+          <span class="font-mono-num font-bold text-emerald-600 dark:text-emerald-400">${fmtRs(i.amount)}</span>
+        </div>
+      `).join('') || '<p class="text-xs text-slate-400">No income logged today.</p>';
+    }
+
+    function renderDaySummary(day) {
+      document.getElementById('summary-card-title').textContent = '📊 Live Day Summary';
+      document.getElementById('summary-total-label').textContent = 'Day Salary Total';
+      const ds = daySalary(currentTour, day, window.AppState.settings);
+      const dt = ds.totals;
+      const badge = document.getElementById('sal-eligible-badge');
+      badge.textContent = ds.eligible ? '✓ Salary Eligible' : 'Enter Odometer';
+      badge.className = `px-2.5 py-1 rounded-full text-[11px] font-bold ${ds.eligible ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}`;
+
+      document.getElementById('day-breakdown').innerHTML = `
+        <div class="flex justify-between text-slate-300"><span>Approved Income</span><span class="font-mono-num">${fmtRs(dt.totalIncome)}</span></div>
+        <div class="flex justify-between text-slate-300"><span>Souvenir Deduction</span><span class="font-mono-num text-rose-400">-${fmtRs(dt.souvenirExpenses)}</span></div>
+        <div class="flex justify-between text-slate-300"><span>Net Commission (50/50)</span><span class="font-mono-num">${fmtRs(dt.netCommission)}</span></div>
+        <div class="flex justify-between text-slate-300"><span>Guide Share (Comm + ET)</span><span class="font-mono-num text-emerald-300">${fmtRs(dt.guideShare)}</span></div>
+        <div class="flex justify-between text-slate-300"><span>Admin Share</span><span class="font-mono-num text-amber-300">${fmtRs(dt.adminShare)}</span></div>
+        <div class="flex justify-between text-slate-300 pt-2 border-t border-white/10"><span>Daily Rate</span><span class="font-mono-num">${fmtRs(ds.dailyRate)}</span></div>
+        <div class="flex justify-between text-slate-300"><span>Video Bonus</span><span class="font-mono-num">${fmtRs(ds.videoBonus)}</span></div>
+      `;
+      document.getElementById('day-salary-total').textContent = fmtRs(ds.total);
+    }
+
+    window.addEventListener('golanka-sync-update', () => {
+      if (auth && currentTour) {
+        currentTour = window.AppState.tours.find(t => t.id === currentTour.id) || currentTour;
+        if (currentDate === 'ALL') renderAllDaysSummary();
+        else renderDay();
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      auth = requireAuth(['admin', 'guide']);
+      if (!auth) return;
+      renderNavbar('daily-log');
+      initSelectors();
+    });
+  </script>
+</body>
+</html>

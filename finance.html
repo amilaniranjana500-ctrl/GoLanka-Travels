@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finance — GoLanka Travels</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+  <div id="app-navbar"></div>
+
+  <main class="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-7 space-y-4 sm:space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-4 animate-fade-up">
+      <div>
+        <h1 class="font-display text-2xl sm:text-3xl font-extrabold">Finance &amp; Approvals</h1>
+        <p class="text-xs sm:text-sm text-slate-500">Approvals, income, guide expenses, vehicle &amp; monthly costs, and salary slips</p>
+      </div>
+      <button onclick="openAddVehicleCostModal()" class="w-full sm:w-auto px-4 py-2.5 rounded-full bg-blue-600 text-white text-xs font-bold shadow-sm">+ Log Vehicle / Admin Cost</button>
+    </div>
+
+    <!-- Finance Sub-Navigation -->
+    <div class="soft-pill p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full animate-fade-up stagger-1">
+      <button onclick="setFinTab('approvals')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="approvals">⏳ Approvals <span id="fin-pend-cnt" class="ml-1 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px]">0</span></button>
+      <button onclick="setFinTab('income')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="income">💰 Income</button>
+      <button onclick="setFinTab('driver')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="driver">🧑‍✈️ Guide Expenses</button>
+      <button onclick="setFinTab('vehicle')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="vehicle">🚐 Vehicle Expenses</button>
+      <button onclick="setFinTab('monthly')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="monthly">📆 Monthly Expenses</button>
+      <button onclick="setFinTab('salary')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="salary">💵 Guide Salary</button>
+    </div>
+
+    <section id="fin-content" class="animate-fade-up stagger-2"></section>
+  </main>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/calculations.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    let auth = null;
+    let activeTab = 'approvals';
+    let finTourFilter = 'all';
+    let salGuideFilter = 'all';
+    let salMonthFilter = 'all';
+
+    function setFinTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.fin-tab').forEach(b => {
+        const on = b.dataset.tab === tab;
+        b.className = `fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition ${
+          on ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+        }`;
+      });
+      renderFin();
+    }
+
+    function getPendingItems() {
+      const state = window.AppState;
+      const items = [];
+      for (const tour of state.tours) {
+        for (const day of Object.values(tour.days || {})) {
+          (day.expenses || []).forEach((e, idx) => { if (e.status === 'pending') items.push({ kind: 'expense', tourId: tour.id, date: day.date, idx, item: e }); });
+          (day.income || []).forEach((inc, idx) => { if (inc.status === 'pending') items.push({ kind: 'income', tourId: tour.id, date: day.date, idx, item: inc }); });
+          if (!day.videoApproved && ((day.videoClips || 0) > 0 || day.airportVideo)) items.push({ kind: 'video', tourId: tour.id, date: day.date, day });
+        }
+      }
+      for (const cr of (state.cashRequests || [])) { if (cr.status === 'pending') items.push({ kind: 'cashreq', req: cr }); }
+      return items;
+    }
+
+    function renderFin() {
+      const state = window.AppState;
+      const box = document.getElementById('fin-content');
+      const pending = getPendingItems();
+      document.getElementById('fin-pend-cnt').textContent = pending.length;
+
+      if (activeTab === 'approvals') {
+        box.innerHTML = `<div class="soft-card p-6 space-y-3">
+          <h2 class="font-display font-bold text-lg">Pending Approvals (${pending.length})</h2>
+          ${pending.length === 0 ? '<p class="text-sm text-slate-500">All clear! No pending items.</p>' : pending.map(entry => {
+            if (entry.kind === 'expense') return `
+              <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-xs">
+                <div><span class="font-bold text-rose-500">[Expense]</span> <b>${entry.tourId} (${entry.date})</b> — ${entry.item.category}: <b class="font-mono-num">${fmtRs(entry.item.amount)}</b><div class="text-slate-400">${entry.item.note||''}</div></div>
+                <div class="flex gap-2"><button onclick="approveExpense('${entry.tourId}','${entry.date}',${entry.idx},true)" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-white font-bold">Approve</button><button onclick="approveExpense('${entry.tourId}','${entry.date}',${entry.idx},false)" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white font-bold">Reject</button></div>
+              </div>`;
+            if (entry.kind === 'income') return `
+              <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-xs">
+                <div><span class="font-bold text-emerald-600">[Extra Transport]</span> <b>${entry.tourId} (${entry.date})</b> — Total: <b class="font-mono-num">${fmtRs(entry.item.amount)}</b><div class="text-slate-400">${entry.item.note||''}</div></div>
+                <div class="flex items-center gap-2"><input id="et-gp-${entry.tourId}-${entry.date}-${entry.idx}" type="number" value="${Math.round(entry.item.amount/3)}" class="w-24 px-2 py-1.5 rounded-xl border font-mono-num dark:bg-slate-900" /><button onclick="approveIncome('${entry.tourId}','${entry.date}',${entry.idx},true)" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-white font-bold">Approve</button><button onclick="approveIncome('${entry.tourId}','${entry.date}',${entry.idx},false)" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white font-bold">Reject</button></div>
+              </div>`;
+            if (entry.kind === 'video') {
+              const val = (entry.day.videoClips||0)*250 + (entry.day.airportVideo?500:0);
+              return `<div class="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-xs"><div><span class="font-bold text-indigo-500">[Video Claim]</span> <b>${entry.tourId} (${entry.date})</b> — <b class="font-mono-num">${fmtRs(val)}</b></div><button onclick="approveVideo('${entry.tourId}','${entry.date}')" class="px-3 py-1.5 rounded-xl bg-indigo-500 text-white font-bold">Approve</button></div>`;
+            }
+            const r = entry.req;
+            return `<div class="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-xs"><div><span class="font-bold text-amber-600">[Cash Request]</span> <b>${r.guideName} (${r.tourId})</b> — <b class="font-mono-num">${fmtRs(r.amount)}</b><div class="text-slate-400">${r.reason}</div></div><div class="flex gap-2"><button onclick="handleCashReq('${r.id}',true)" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-white font-bold">Approve</button><button onclick="handleCashReq('${r.id}',false)" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white font-bold">Reject</button></div></div>`;
+          }).join('')}
+        </div>`;
+      }
+
+      else if (activeTab === 'income') {
+        const toursWithInc = state.tours.filter(t => {
+          if (finTourFilter !== 'all' && t.id !== finTourFilter) return false;
+          return Object.values(t.days || {}).some(d => (d.income || []).some(i => i.status !== 'pending'));
+        });
+        const tourOpts = state.tours.map(t => `<option value="${t.id}" ${finTourFilter===t.id?'selected':''}>${t.id} (${t.startDate})</option>`).join('');
+        box.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h2 class="font-display font-bold text-lg">Income by Tour ID</h2>
+              <select onchange="finTourFilter=this.value;renderFin();" class="px-3.5 py-2 rounded-2xl border bg-white dark:bg-slate-800 dark:border-slate-700 text-xs font-bold shadow-sm">
+                <option value="all">All Tours (${toursWithInc.length})</option>
+                ${tourOpts}
+              </select>
+            </div>
+            ${toursWithInc.map(t => {
+              const rows = [];
+              Object.values(t.days || {}).sort((a,b) => (a.date||'').localeCompare(b.date||'')).forEach(d => {
+                (d.income || []).forEach(i => { if (i.status !== 'pending') rows.push({ date: d.date, location: d.location, ...i }); });
+              });
+              const total = rows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+              return `
+                <details class="soft-card p-4 sm:p-5 group">
+                  <summary class="flex flex-wrap items-center justify-between gap-3 cursor-pointer list-none">
+                    <div>
+                      <div class="font-display font-extrabold text-base text-slate-900 dark:text-white">${t.id}</div>
+                      <div class="text-xs text-slate-400">${t.startDate} → ${t.endDate} • Guide: ${t.assignedGuide} • ${rows.length} entries</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <div class="px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 font-mono-num font-extrabold text-sm">
+                        ${fmtRs(total)}
+                      </div>
+                      <span class="text-slate-400 text-xs transition-transform group-open:rotate-180">▾</span>
+                    </div>
+                  </summary>
+                  <div class="space-y-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+                    ${rows.map(r => `
+                      <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
+                        <div>
+                          <span class="font-mono-num font-bold text-slate-700 dark:text-slate-200">${r.date}</span>
+                          <span class="mx-1.5 text-slate-300">•</span>
+                          <span class="font-semibold">${r.category}</span>
+                          ${r.note ? `<span class="text-slate-400 ml-1">(${r.note})</span>` : ''}
+                        </div>
+                        <span class="font-mono-num font-bold text-emerald-600">${fmtRs(r.amount)}</span>
+                      </div>`).join('')}
+                  </div>
+                </details>`;
+            }).join('') || '<div class="soft-card p-8 text-center text-sm text-slate-500">No approved income entries found.</div>'}
+          </div>`;
+      }
+
+      else if (activeTab === 'driver') {
+        const toursWithExp = state.tours.filter(t => {
+          if (finTourFilter !== 'all' && t.id !== finTourFilter) return false;
+          return Object.values(t.days || {}).some(d => !d.flightMark && (d.expenses || []).some(e => e.status !== 'pending'));
+        });
+        const tourOpts = state.tours.map(t => `<option value="${t.id}" ${finTourFilter===t.id?'selected':''}>${t.id} (${t.startDate})</option>`).join('');
+        box.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h2 class="font-display font-bold text-lg">Guide Expenses by Tour ID</h2>
+              <select onchange="finTourFilter=this.value;renderFin();" class="px-3.5 py-2 rounded-2xl border bg-white dark:bg-slate-800 dark:border-slate-700 text-xs font-bold shadow-sm">
+                <option value="all">All Tours (${toursWithExp.length})</option>
+                ${tourOpts}
+              </select>
+            </div>
+            ${toursWithExp.map(t => {
+              const rows = [];
+              Object.values(t.days || {}).sort((a,b) => (a.date||'').localeCompare(b.date||'')).forEach(d => {
+                if (!d.flightMark) (d.expenses || []).forEach(e => { if (e.status !== 'pending') rows.push({ date: d.date, ...e }); });
+              });
+              const total = rows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+              return `
+                <details class="soft-card p-4 sm:p-5 group">
+                  <summary class="flex flex-wrap items-center justify-between gap-3 cursor-pointer list-none">
+                    <div>
+                      <div class="font-display font-extrabold text-base text-slate-900 dark:text-white">${t.id}</div>
+                      <div class="text-xs text-slate-400">${t.startDate} → ${t.endDate} • Guide: ${t.assignedGuide} • ${rows.length} entries</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <div class="px-3.5 py-1.5 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 font-mono-num font-extrabold text-sm">
+                        ${fmtRs(total)}
+                      </div>
+                      <span class="text-slate-400 text-xs transition-transform group-open:rotate-180">▾</span>
+                    </div>
+                  </summary>
+                  <div class="space-y-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+                    ${rows.map(r => `
+                      <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
+                        <div>
+                          <span class="font-mono-num font-bold text-slate-700 dark:text-slate-200">${r.date}</span>
+                          <span class="mx-1.5 text-slate-300">•</span>
+                          <span class="font-semibold">${r.category}</span>
+                          ${r.note ? `<span class="text-slate-400 ml-1">(${r.note})</span>` : ''}
+                        </div>
+                        <span class="font-mono-num font-bold text-rose-500">${fmtRs(r.amount)}</span>
+                      </div>`).join('')}
+                  </div>
+                </details>`;
+            }).join('') || '<div class="soft-card p-8 text-center text-sm text-slate-500">No approved expense entries found.</div>'}
+          </div>`;
+      }
+
+      else if (activeTab === 'vehicle') {
+        const srv = serviceDueStatus(state);
+        box.innerHTML = `<div class="grid md:grid-cols-2 gap-5">
+          <div class="soft-card p-6 space-y-3">
+            <h3 class="font-display font-bold text-base">🔧 Service Log (Due at ${fmtNum(srv.dueAt)} km)</h3>
+            ${(state.serviceLog||[]).map(s => `<div class="flex justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 text-xs"><span>${s.date} — ${s.description}</span><span class="font-mono-num font-bold">${fmtRs(s.amount)}</span></div>`).join('') || '<p class="text-xs text-slate-500">No service logs.</p>'}
+          </div>
+          <div class="soft-card p-6 space-y-3">
+            <h3 class="font-display font-bold text-base">🛠️ Repairs Log</h3>
+            ${(state.repairsLog||[]).map(r => `<div class="flex justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 text-xs"><span>${r.date} — ${r.description}</span><span class="font-mono-num font-bold">${fmtRs(r.amount)}</span></div>`).join('') || '<p class="text-xs text-slate-500">No repair logs.</p>'}
+          </div>
+        </div>`;
+      }
+
+      else if (activeTab === 'monthly') {
+        const curM = todayStr().slice(0, 7);
+        const ms = monthlyProfitSummary(curM, state);
+        box.innerHTML = `<div class="soft-card p-6 space-y-4">
+          <h2 class="font-display font-bold text-lg">Monthly Fixed &amp; Admin Costs (${curM})</h2>
+          <div class="grid sm:grid-cols-3 gap-4">
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50"><div class="text-xs text-slate-400">Lease (Counts ≥10th)</div><div class="font-mono-num text-xl font-bold mt-1">${fmtRs(ms.lease)}</div><div class="text-[11px] text-slate-400">${state.settings.leaseMonthsRemaining} mos left</div></div>
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50"><div class="text-xs text-slate-400">Admin Costs</div><div class="font-mono-num text-xl font-bold mt-1">${fmtRs(ms.adminCosts)}</div></div>
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50"><div class="text-xs text-slate-400">Tyres + Ins Wastage</div><div class="font-mono-num text-xl font-bold mt-1">${fmtRs(ms.tyres + ms.insurance)}</div></div>
+          </div>
+          <div class="space-y-2 text-xs">
+            ${(state.adminCostLog||[]).map(a => `<div class="flex justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50"><span>${a.date} — ${a.description}</span><span class="font-mono-num font-bold">${fmtRs(a.amount)}</span></div>`).join('')}
+          </div>
+        </div>`;
+      }
+
+      else if (activeTab === 'salary') {
+        const guides = state.settings.driverNames || [];
+        const months = [...new Set(state.tours.map(t => (t.startDate || '').slice(0, 7)).filter(Boolean))].sort().reverse();
+        const filteredTours = state.tours.filter(t => {
+          if (t.status === 'cancelled') return false;
+          if (salGuideFilter !== 'all' && t.assignedGuide !== salGuideFilter) return false;
+          if (salMonthFilter !== 'all' && !(t.startDate || '').startsWith(salMonthFilter)) return false;
+          return true;
+        });
+
+        box.innerHTML = `<div class="space-y-4">
+          <div class="soft-card p-5 flex flex-wrap items-center justify-between gap-3 no-print">
+            <div>
+              <h2 class="font-display font-bold text-lg">Guide Salary Slip &amp; Per-Day Company Cost</h2>
+              <p class="text-xs text-slate-500">Click any tour to inspect per-day salary, food, room &amp; company cost</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select onchange="salGuideFilter=this.value;renderFin();" class="px-3 py-2 rounded-xl border bg-white dark:bg-slate-800 dark:border-slate-700 text-xs font-bold">
+                <option value="all">All Guides</option>
+                ${guides.map(g => `<option value="${g}" ${salGuideFilter===g?'selected':''}>${g}</option>`).join('')}
+              </select>
+              <select onchange="salMonthFilter=this.value;renderFin();" class="px-3 py-2 rounded-xl border bg-white dark:bg-slate-800 dark:border-slate-700 text-xs font-bold">
+                <option value="all">All Months</option>
+                ${months.map(m => `<option value="${m}" ${salMonthFilter===m?'selected':''}>${m}</option>`).join('')}
+              </select>
+              <button onclick="downloadFullSalarySlip()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-sm">⬇️ Download Slip (PDF)</button>
+            </div>
+          </div>
+
+          <div id="salary-slip-list" class="space-y-3">
+            ${filteredTours.map(t => {
+              const a = tourAggregates(t, state.settings);
+              const daysList = Object.values(t.days || {}).sort((x,y) => (x.date||'').localeCompare(y.date||''));
+              const activeDays = daysList.filter(d => daySalary(t, d, state.settings).eligible).length || a.daysCount;
+              const perDayAvg = activeDays > 0 ? (a.companyCostForGuide / activeDays) : 0;
+
+              return `
+                <details class="soft-card p-4 sm:p-5">
+                  <summary class="flex flex-wrap items-center justify-between gap-3 sm:gap-4 cursor-pointer list-none">
+                    <div>
+                      <div class="font-display font-bold text-sm text-slate-900 dark:text-white">${t.id} — ${t.assignedGuide}</div>
+                      <div class="text-xs text-slate-400">${t.startDate} → ${t.endDate} • ${daysList.length} logged days (Tap for per-day cost)</div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-3 sm:gap-5 w-full sm:w-auto text-left sm:text-right font-mono-num text-xs pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800">
+                      <div><div class="text-slate-400">Guide Salary</div><div class="font-bold text-emerald-600 text-sm">${fmtRs(a.totalSalary)}</div></div>
+                      <div><div class="text-slate-400">Food &amp; Room</div><div class="font-bold text-sm">${fmtRs(a.totalFoodAndRoom)}</div></div>
+                      <div><div class="text-slate-400">Company Cost</div><div class="font-bold text-blue-600 text-sm">${fmtRs(a.companyCostForGuide)}</div></div>
+                      <div><div class="text-slate-400">Avg / Day</div><div class="font-bold text-purple-600 text-sm">${fmtRs(perDayAvg)}</div></div>
+                      <button type="button" onclick="event.preventDefault();downloadTourSalarySlip('${t.id}')" class="col-span-2 sm:col-span-1 no-print px-3 py-2 sm:py-1.5 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-[11px] font-bold hover:opacity-90">⬇️ PDF</button>
+                    </div>
+                  </summary>
+
+                  <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 overflow-x-auto -mx-2 px-2">
+                    <table class="w-full text-left text-xs whitespace-nowrap">
+                      <thead class="text-slate-400 uppercase border-b dark:border-slate-800">
+                        <tr>
+                          <th class="py-2 pr-3">Date</th>
+                          <th class="py-2 pr-3">Location</th>
+                          <th class="py-2 pr-3 text-right">Daily Rate</th>
+                          <th class="py-2 pr-3 text-right">Guide Share</th>
+                          <th class="py-2 pr-3 text-right">Bonus/Vid</th>
+                          <th class="py-2 pr-3 text-right">Day Salary</th>
+                          <th class="py-2 pr-3 text-right">Food &amp; Room</th>
+                          <th class="py-2 text-right">Per-Day Cost</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
+                        ${daysList.map(d => {
+                          const ds = daySalary(t, d, state.settings);
+                          const fRoom = ds.totals.foodAndRoomExpenses;
+                          const perDayCost = ds.total + fRoom;
+                          return `
+                            <tr>
+                              <td class="py-2 pr-3 font-mono-num font-bold">${d.date}</td>
+                              <td class="py-2 pr-3">${d.location || '—'}</td>
+                              <td class="py-2 pr-3 text-right font-mono-num">${fmtRs(ds.dailyRate)}</td>
+                              <td class="py-2 pr-3 text-right font-mono-num text-emerald-600">${fmtRs(ds.guideShare)}</td>
+                              <td class="py-2 pr-3 text-right font-mono-num">${fmtRs(ds.bonus + ds.videoBonus)}</td>
+                              <td class="py-2 pr-3 text-right font-mono-num font-bold text-emerald-600">${fmtRs(ds.total)}</td>
+                              <td class="py-2 pr-3 text-right font-mono-num">${fmtRs(fRoom)}</td>
+                              <td class="py-2 text-right font-mono-num font-bold text-blue-600">${fmtRs(perDayCost)}</td>
+                            </tr>`;
+                        }).join('') || '<tr><td colspan="8" class="py-4 text-center text-slate-400">No logged days.</td></tr>'}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>`;
+            }).join('') || '<div class="soft-card p-8 text-center text-sm text-slate-500">No tours match filter.</div>'}
+          </div>
+        </div>`;
+      }
+    }
+
+    function calcFoodRoomForDay(tour, day) {
+      let food = 0, room = 0;
+      if (!day || day.flightMark) return { food, room };
+      for (const e of (day.expenses || [])) {
+        if (e.status === 'pending') continue;
+        const amt = Number(e.amount) || 0;
+        if (['Breakfast', 'Lunch', 'Dinner'].includes(e.category)) food += amt;
+        if (e.category === 'Room Charges') room += amt;
+      }
+      return { food, room };
+    }
+
+    function downloadTourSalarySlip(tourId) {
+      const t = window.AppState.tours.find(x => x.id === tourId);
+      if (!t) return;
+      const daysList = Object.values(t.days || {}).sort((x,y) => (x.date||'').localeCompare(y.date||''));
+      let totalSalary = 0, foodCost = 0, roomCost = 0;
+      const rows = daysList.map(d => {
+        const ds = daySalary(t, d, window.AppState.settings);
+        const fr = calcFoodRoomForDay(t, d);
+        totalSalary += ds.total;
+        foodCost += fr.food;
+        roomCost += fr.room;
+        return { date: d.date, tourId: t.id, salary: ds.total };
+      });
+      openPaysheetPdf({
+        payPeriod: `${fmtSlipDate(t.startDate)} – ${fmtSlipDate(t.endDate)}`,
+        paidOn: t.paymentReceivedDate || '',
+        rows,
+        totalSalary,
+        foodCost,
+        roomCost
+      });
+    }
+
+    function downloadFullSalarySlip() {
+      const state = window.AppState;
+      const filtered = state.tours.filter(t => t.status !== 'cancelled' && (salGuideFilter==='all'||t.assignedGuide===salGuideFilter) && (salMonthFilter==='all'||(t.startDate||'').startsWith(salMonthFilter)));
+      let totalSalary = 0, foodCost = 0, roomCost = 0;
+      const rows = [];
+      for (const t of filtered) {
+        for (const d of Object.values(t.days || {})) {
+          const ds = daySalary(t, d, state.settings);
+          if (!ds.eligible && ds.total === 0) continue;
+          const fr = calcFoodRoomForDay(t, d);
+          totalSalary += ds.total;
+          foodCost += fr.food;
+          roomCost += fr.room;
+          rows.push({ date: d.date, tourId: t.id, salary: ds.total });
+        }
+      }
+      rows.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      const payPeriod = rows.length ? `${fmtSlipDate(rows[0].date)} – ${fmtSlipDate(rows[rows.length-1].date)}` : '—';
+      openPaysheetPdf({ payPeriod, paidOn: '', rows, totalSalary, foodCost, roomCost });
+    }
+
+    function approveExpense(tourId, date, idx, ok) { const d = window.AppState.tours.find(t=>t.id===tourId).days[date]; if(ok) d.expenses[idx].status='approved'; else d.expenses.splice(idx,1); saveState(); renderFin(); }
+    function approveIncome(tourId, date, idx, ok) { const d = window.AppState.tours.find(t=>t.id===tourId).days[date]; if(ok){ d.income[idx].guidePortion=Number(document.getElementById(`et-gp-${tourId}-${date}-${idx}`).value)||0; d.income[idx].status='approved'; } else d.income.splice(idx,1); saveState(); renderFin(); }
+    function approveVideo(tourId, date) { window.AppState.tours.find(t=>t.id===tourId).days[date].videoApproved=true; saveState(); renderFin(); }
+    function handleCashReq(reqId, ok) {
+      const req = window.AppState.cashRequests.find(r=>r.id===reqId); req.status = ok?'approved':'rejected';
+      if(ok){ const t = window.AppState.tours.find(x=>x.id===req.tourId); if(t){ t.guideAdvance=(Number(t.guideAdvance)||0)+Number(req.amount); t.advanceLog=t.advanceLog||[]; t.advanceLog.push({date:todayStr(),amount:Number(req.amount),note:'Cash req: '+req.reason}); } }
+      saveState(); renderFin();
+    }
+
+    function openAddVehicleCostModal() {
+      openModal('Log Vehicle / Admin Cost', `
+        <form onsubmit="submitVehicleCost(event)" class="space-y-4 text-sm">
+          <select id="vc-kind" class="w-full px-3 py-2 rounded-xl border dark:bg-slate-800 dark:border-slate-700"><option value="repairsLog">Vehicle Repair</option><option value="serviceLog">Vehicle Service</option><option value="adminCostLog">Admin Cost</option></select>
+          <input id="vc-amt" type="number" required placeholder="Amount (Rs.)" class="w-full px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
+          <input id="vc-desc" required placeholder="Description" class="w-full px-3 py-2 rounded-xl border dark:bg-slate-800 dark:border-slate-700" />
+          <button type="submit" class="w-full py-3 rounded-2xl bg-blue-600 text-white font-bold">Record Cost</button>
+        </form>
+      `);
+    }
+    function submitVehicleCost(e) {
+      e.preventDefault();
+      window.AppState[document.getElementById('vc-kind').value].push({ id: uid('vc'), date: todayStr(), amount: Number(document.getElementById('vc-amt').value)||0, description: document.getElementById('vc-desc').value.trim() });
+      saveState(); closeModal(); renderFin(); showToast('Cost recorded!', 'success');
+    }
+
+    window.addEventListener('golanka-sync-update', () => { if (auth) renderFin(); });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      auth = requireAuth(['admin']);
+      if (!auth) return;
+      renderNavbar('finance');
+      setFinTab('approvals');
+    });
+  </script>
+</body>
+</html>

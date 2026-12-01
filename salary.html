@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Salary — GoLanka Travels</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+  <div id="app-navbar"></div>
+
+  <main class="max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-7 space-y-4 sm:space-y-6">
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-3 animate-fade-up no-print">
+      <div>
+        <h1 class="font-display text-2xl sm:text-3xl font-extrabold">My Monthly Salary</h1>
+        <p id="sal-sub" class="text-xs sm:text-sm text-slate-500">Your tour salary breakdown &amp; downloadable paysheets</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <select id="sal-month-sel" onchange="selectedMonth=this.value;renderSalaryPage();" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-full border bg-white dark:bg-slate-800 dark:border-slate-700 text-xs font-bold shadow-sm"></select>
+        <button onclick="downloadMonthlyPaysheet()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-sm">⬇️ Download Paysheet (PDF)</button>
+      </div>
+    </div>
+
+    <!-- Monthly Summary KPIs -->
+    <section id="sal-summary-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 animate-fade-up stagger-1"></section>
+
+    <!-- Tour-by-Tour Salary List -->
+    <section id="sal-tours-list" class="space-y-3 animate-fade-up stagger-2"></section>
+  </main>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/calculations.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    let auth = null;
+    let selectedMonth = todayStr().slice(0, 7);
+
+    function calcFoodRoomForDay(tour, day) {
+      let food = 0, room = 0;
+      if (!day || day.flightMark) return { food, room };
+      for (const e of (day.expenses || [])) {
+        if (e.status === 'pending') continue;
+        const amt = Number(e.amount) || 0;
+        if (['Breakfast', 'Lunch', 'Dinner'].includes(e.category)) food += amt;
+        if (e.category === 'Room Charges') room += amt;
+      }
+      return { food, room };
+    }
+
+    function getDriverTours() {
+      const state = window.AppState;
+      const isAdmin = auth.role === 'admin';
+      return state.tours.filter(t => {
+        if (t.status === 'cancelled') return false;
+        if (!isAdmin && t.assignedGuide !== auth.driverName) return false;
+        return true;
+      });
+    }
+
+    function initMonthSelect() {
+      const tours = getDriverTours();
+      const monthSet = new Set();
+      tours.forEach(t => {
+        if (t.startDate) monthSet.add(t.startDate.slice(0, 7));
+        Object.values(t.days || {}).forEach(d => {
+          if (d.date) monthSet.add(d.date.slice(0, 7));
+        });
+      });
+      const months = [...monthSet].sort().reverse();
+      if (!months.includes(selectedMonth)) {
+        selectedMonth = months[0] || 'all';
+      }
+      const sel = document.getElementById('sal-month-sel');
+      sel.innerHTML = `<option value="all" ${selectedMonth === 'all' ? 'selected' : ''}>All Months</option>` +
+        months.map(m => `<option value="${m}" ${selectedMonth === m ? 'selected' : ''}>${m}</option>`).join('');
+    }
+
+    function renderSalaryPage() {
+      const state = window.AppState;
+      const allTours = getDriverTours();
+      const filteredTours = allTours.filter(t => {
+        if (selectedMonth === 'all') return true;
+        if ((t.startDate || '').startsWith(selectedMonth)) return true;
+        return Object.values(t.days || {}).some(d => (d.date || '').startsWith(selectedMonth));
+      });
+
+      let totalSalary = 0;
+      let totalFoodRoom = 0;
+      let totalDays = 0;
+
+      const tourCards = filteredTours.map(t => {
+        const daysList = Object.values(t.days || {})
+          .filter(d => selectedMonth === 'all' || (d.date || '').startsWith(selectedMonth))
+          .sort((x, y) => (x.date || '').localeCompare(y.date || ''));
+
+        let tSal = 0, tFood = 0, tRoom = 0;
+        daysList.forEach(d => {
+          const ds = daySalary(t, d, state.settings);
+          const fr = calcFoodRoomForDay(t, d);
+          tSal += ds.total;
+          tFood += fr.food;
+          tRoom += fr.room;
+        });
+
+        totalSalary += tSal;
+        totalFoodRoom += (tFood + tRoom);
+        totalDays += daysList.length;
+
+        return `
+          <details class="soft-card p-4 sm:p-5 group">
+            <summary class="flex flex-wrap items-center justify-between gap-3 cursor-pointer list-none">
+              <div>
+                <div class="font-display font-bold text-sm text-slate-900 dark:text-white">${t.id}</div>
+                <div class="text-xs text-slate-400">${t.startDate} → ${t.endDate} • ${daysList.length} days</div>
+              </div>
+              <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800">
+                <div class="text-left sm:text-right font-mono-num">
+                  <div class="text-[11px] text-slate-400">Tour Salary</div>
+                  <div class="font-bold text-emerald-600 text-sm">${fmtRs(tSal)}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="event.preventDefault();downloadTourPaysheet('${t.id}')" class="no-print px-3 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-[11px] font-bold hover:opacity-90">⬇️ PDF</button>
+                  <span class="text-slate-400 text-xs transition-transform group-open:rotate-180">▾</span>
+                </div>
+              </div>
+            </summary>
+
+            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 overflow-x-auto -mx-2 px-2">
+              <table class="w-full text-left text-xs whitespace-nowrap">
+                <thead class="text-slate-400 uppercase border-b dark:border-slate-800">
+                  <tr>
+                    <th class="py-2 pr-3">Date</th>
+                    <th class="py-2 pr-3">Location</th>
+                    <th class="py-2 pr-3 text-right">Daily Rate</th>
+                    <th class="py-2 pr-3 text-right">Guide Share</th>
+                    <th class="py-2 pr-3 text-right">Bonus/Vid</th>
+                    <th class="py-2 text-right">Day Salary</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
+                  ${daysList.map(d => {
+                    const ds = daySalary(t, d, state.settings);
+                    return `
+                      <tr>
+                        <td class="py-2 pr-3 font-mono-num font-bold">${d.date}</td>
+                        <td class="py-2 pr-3">${d.location || '—'}</td>
+                        <td class="py-2 pr-3 text-right font-mono-num">${fmtRs(ds.dailyRate)}</td>
+                        <td class="py-2 pr-3 text-right font-mono-num text-emerald-600">${fmtRs(ds.guideShare)}</td>
+                        <td class="py-2 pr-3 text-right font-mono-num">${fmtRs(ds.bonus + ds.videoBonus)}</td>
+                        <td class="py-2 text-right font-mono-num font-bold text-emerald-600">${fmtRs(ds.total)}</td>
+                      </tr>`;
+                  }).join('') || '<tr><td colspan="6" class="py-4 text-center text-slate-400">No logged days in this period.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </details>`;
+      }).join('');
+
+      document.getElementById('sal-summary-grid').innerHTML = `
+        <div class="col-span-2 sm:col-span-1 soft-card p-4 sm:p-5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Monthly Salary</div>
+          <div class="font-mono-num text-2xl font-extrabold text-emerald-600 mt-1">${fmtRs(totalSalary)}</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">${selectedMonth === 'all' ? 'All Months' : selectedMonth}</div>
+        </div>
+        <div class="soft-card p-4 sm:p-5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Logged Days</div>
+          <div class="font-mono-num text-2xl font-extrabold text-blue-600 mt-1">${totalDays}</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">${filteredTours.length} tours</div>
+        </div>
+        <div class="soft-card p-4 sm:p-5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Food &amp; Room</div>
+          <div class="font-mono-num text-2xl font-extrabold text-slate-900 dark:text-white mt-1">${fmtRs(totalFoodRoom)}</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Company covered</div>
+        </div>
+      `;
+
+      document.getElementById('sal-tours-list').innerHTML = tourCards || '<div class="soft-card p-8 text-center text-sm text-slate-500">No tours found for this month.</div>';
+    }
+
+    function downloadTourPaysheet(tourId) {
+      const t = getDriverTours().find(x => x.id === tourId);
+      if (!t) return;
+      const daysList = Object.values(t.days || {}).sort((x, y) => (x.date || '').localeCompare(y.date || ''));
+      let totalSalary = 0, foodCost = 0, roomCost = 0;
+      const rows = daysList.map(d => {
+        const ds = daySalary(t, d, window.AppState.settings);
+        const fr = calcFoodRoomForDay(t, d);
+        totalSalary += ds.total;
+        foodCost += fr.food;
+        roomCost += fr.room;
+        return { date: d.date, tourId: t.id, salary: ds.total };
+      });
+      openPaysheetPdf({
+        payPeriod: `${fmtSlipDate(t.startDate)} – ${fmtSlipDate(t.endDate)}`,
+        paidOn: t.paymentReceivedDate || '',
+        rows,
+        totalSalary,
+        foodCost,
+        roomCost
+      });
+    }
+
+    function downloadMonthlyPaysheet() {
+      const state = window.AppState;
+      const tours = getDriverTours();
+      let totalSalary = 0, foodCost = 0, roomCost = 0;
+      const rows = [];
+
+      for (const t of tours) {
+        for (const d of Object.values(t.days || {})) {
+          if (selectedMonth !== 'all' && !(d.date || '').startsWith(selectedMonth)) continue;
+          const ds = daySalary(t, d, state.settings);
+          const fr = calcFoodRoomForDay(t, d);
+          totalSalary += ds.total;
+          foodCost += fr.food;
+          roomCost += fr.room;
+          rows.push({ date: d.date, tourId: t.id, salary: ds.total });
+        }
+      }
+      rows.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+      if (rows.length === 0) {
+        showToast('No salary days found for this period.', 'warning');
+        return;
+      }
+
+      openPaysheetPdf({
+        payPeriod: selectedMonth === 'all' ? 'All Months' : `${selectedMonth} (${auth.driverName || 'Guide'})`,
+        paidOn: todayStr(),
+        rows,
+        totalSalary,
+        foodCost,
+        roomCost
+      });
+    }
+
+    window.addEventListener('golanka-sync-update', () => { if (auth) renderSalaryPage(); });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      auth = requireAuth();
+      if (!auth) return;
+      renderNavbar('salary');
+      initMonthSelect();
+      renderSalaryPage();
+    });
+  </script>
+</body>
+</html>

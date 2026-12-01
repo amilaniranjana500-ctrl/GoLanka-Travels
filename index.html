@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoLanka Travels — Sign In</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
+
+  <!-- Driver Login Welcome Splash -->
+  <div id="unlockLoader">
+    <div class="ul-wrap">
+      <div class="ul-logo" id="ulLogo"><span>GL</span></div>
+      <div class="ul-hello" id="ulHello">Welcome back</div>
+      <div class="ul-sub">Getting your tours ready</div>
+      <div class="ul-scene">
+        <div class="ul-ground"></div>
+        <div class="ul-road-line"></div>
+        <div class="ul-car" id="ulCar">
+          <svg viewBox="0 0 64 30" aria-hidden="true">
+            <path d="M3 22v-5q0-2.8 3.5-3.4l7.5-1.4Q19 6 28 6q10 0 15 6l9 1.6q8 1.2 8 5.2V22z" fill="#10b981"/>
+            <path d="M16.5 12.6Q21 8 28 8v4.6zM31 12.6V8q6.2.2 10.4 4.6z" fill="#fff" fill-opacity=".88"/>
+            <rect x="58" y="16" width="4" height="2.4" rx="1.2" fill="#fbbf24"/>
+            <rect x="2" y="16.4" width="3" height="2.2" rx="1.1" fill="#ef4444"/>
+            <g class="ul-wheel" style="transform-origin:17px 23px"><circle cx="17" cy="23" r="5.2" fill="#1f2937"/><circle cx="17" cy="23" r="2.1" fill="#cbd5e1"/><path d="M17 18.6v8.8M12.6 23h8.8" stroke="#94a3b8" stroke-width="1"/></g>
+            <g class="ul-wheel" style="transform-origin:47px 23px"><circle cx="47" cy="23" r="5.2" fill="#1f2937"/><circle cx="47" cy="23" r="2.1" fill="#cbd5e1"/><path d="M47 18.6v8.8M42.6 23h8.8" stroke="#94a3b8" stroke-width="1"/></g>
+          </svg>
+        </div>
+      </div>
+      <div class="ul-bar"><i></i></div>
+    </div>
+  </div>
+
+  <!-- Top Bar -->
+  <header class="max-w-6xl w-full mx-auto px-4 sm:px-5 py-4 sm:py-5 flex flex-wrap items-center justify-between gap-3 animate-fade-up">
+    <div class="flex items-center gap-2.5 sm:gap-3">
+      <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-emerald-500 flex items-center justify-center font-display font-extrabold text-base sm:text-lg text-white shadow-md shrink-0">
+        GL
+      </div>
+      <div>
+        <h1 class="font-display font-extrabold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white">GoLanka Travels</h1>
+        <p class="text-[11px] sm:text-xs text-slate-500 font-medium">Sri Lanka Tour & Fleet Portal</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <div id="sync-pill" class="soft-pill px-3 py-1.5 text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+        <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span id="sync-label">Connecting...</span>
+      </div>
+      <button onclick="handleLoadHistory()" class="soft-pill px-3 py-1.5 text-[11px] sm:text-xs font-bold text-blue-600 hover:bg-blue-50 transition">
+        📥 Load Backup
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-5 py-4 sm:py-6 lg:py-10 grid lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+
+    <!-- Left Editorial Sri Lanka Showcase (Below login on mobile) -->
+    <section class="order-2 lg:order-1 lg:col-span-7 space-y-5 sm:space-y-6 animate-fade-up stagger-1">
+      <div class="soft-pill inline-flex items-center gap-2 px-4 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        Ayubowan • Multi-Page Tour Operations
+      </div>
+
+      <h2 class="font-display text-3xl sm:text-5xl font-extrabold text-slate-900 dark:text-white leading-[1.12] tracking-tight">
+        Smart Tour Control for <br />
+        <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-emerald-500">
+          Sri Lanka’s Finest Routes.
+        </span>
+      </h2>
+
+      <p class="text-slate-600 dark:text-slate-400 text-sm sm:text-base max-w-xl leading-relaxed">
+        Track active round tours, guide cash-in-hand, daily odometer &amp; fuel gauges, commission splits, salary paysheets, and vehicle wastage — synced seamlessly across devices.
+      </p>
+
+      <!-- Photo Grid -->
+      <div class="grid grid-cols-3 gap-2.5 sm:gap-3.5 pt-1 max-w-xl">
+        <div class="soft-card soft-card-hover p-1 sm:p-1.5">
+          <div class="relative h-24 sm:h-32 rounded-xl sm:rounded-2xl overflow-hidden">
+            <img src="assets/images/dest-sigiriya.jpg" alt="Sigiriya" class="w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent"></div>
+            <span class="absolute bottom-2 left-2.5 text-[11px] font-bold text-white">Sigiriya</span>
+          </div>
+        </div>
+        <div class="soft-card soft-card-hover p-1 sm:p-1.5">
+          <div class="relative h-24 sm:h-32 rounded-xl sm:rounded-2xl overflow-hidden">
+            <img src="assets/images/dest-kandy.jpg" alt="Kandy" class="w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent"></div>
+            <span class="absolute bottom-2 left-2.5 text-[11px] font-bold text-white">Kandy</span>
+          </div>
+        </div>
+        <div class="soft-card soft-card-hover p-1 sm:p-1.5">
+          <div class="relative h-24 sm:h-32 rounded-xl sm:rounded-2xl overflow-hidden">
+            <img src="assets/images/dest-galle.jpg" alt="Galle" class="w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent"></div>
+            <span class="absolute bottom-2 left-2.5 text-[11px] font-bold text-white">Galle Fort</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Clean White Login Card (First on mobile) -->
+    <section class="order-1 lg:order-2 lg:col-span-5 animate-fade-up stagger-2">
+      <div class="soft-card p-5 sm:p-8">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <h3 class="font-display text-2xl font-extrabold text-slate-900 dark:text-white">Welcome back</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Sign in to your GoLanka workspace</p>
+          </div>
+          <div class="w-11 h-11 rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 flex items-center justify-center text-xl">🔐</div>
+        </div>
+
+        <!-- Role Switcher -->
+        <div class="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 mb-6">
+          <button id="tab-admin" onclick="switchRole('admin')" class="py-2.5 rounded-xl text-xs font-bold transition bg-white dark:bg-slate-900 text-blue-600 shadow-sm">
+            Admin Portal
+          </button>
+          <button id="tab-guide" onclick="switchRole('guide')" class="py-2.5 rounded-xl text-xs font-bold transition text-slate-500 hover:text-slate-900 dark:hover:text-white">
+            Driver-Guide
+          </button>
+        </div>
+
+        <div id="lock-banner" class="hidden mb-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
+        <div id="idle-banner" class="hidden mb-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+          Session expired after 5 minutes of inactivity. Please sign in again.
+        </div>
+
+        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+          <div id="guide-select-wrap" class="hidden space-y-1.5">
+            <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Select Guide</label>
+            <select id="login-guide-name" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500/30"></select>
+          </div>
+
+          <div class="space-y-1.5">
+            <label id="secret-label" class="text-xs font-bold text-slate-500 uppercase tracking-wider">Admin Password</label>
+            <div class="relative">
+              <input id="login-secret" type="password" required placeholder="Enter password (default: 123456)"
+                class="w-full px-4 py-3 pr-12 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono-num tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+              <button type="button" onclick="toggleSecretVisibility()" title="Show/Hide"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-sm px-1.5 py-1">👁️</button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-lg shadow-blue-600/25 transition transform active:scale-[0.98]">
+            Sign In to Dashboard →
+          </button>
+        </form>
+
+        <div class="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span>Admin: <code class="font-bold text-slate-700 dark:text-slate-300">123456</code> • PIN: <code class="font-bold text-slate-700 dark:text-slate-300">1234</code></span>
+          <button type="button" onclick="resetDefaultPasswords()" class="text-blue-600 hover:underline font-semibold">Reset Password</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/history-backup.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    let currentRole = 'admin';
+
+    function populateGuides() {
+      const sel = document.getElementById('login-guide-name');
+      const names = window.AppState.settings.driverNames || ['Prashan Rasiah'];
+      sel.innerHTML = names.map(n => `<option value="${n}">${n}</option>`).join('');
+    }
+
+    function switchRole(role) {
+      currentRole = role;
+      const tabAdmin = document.getElementById('tab-admin');
+      const tabGuide = document.getElementById('tab-guide');
+      const guideWrap = document.getElementById('guide-select-wrap');
+      const label = document.getElementById('secret-label');
+      const input = document.getElementById('login-secret');
+
+      if (role === 'admin') {
+        tabAdmin.className = 'py-2.5 rounded-xl text-xs font-bold transition bg-white dark:bg-slate-900 text-blue-600 shadow-sm';
+        tabGuide.className = 'py-2.5 rounded-xl text-xs font-bold transition text-slate-500 hover:text-slate-900 dark:hover:text-white';
+        guideWrap.classList.add('hidden');
+        label.textContent = 'Admin Password';
+        input.placeholder = 'Enter password (default: 123456)';
+      } else {
+        tabGuide.className = 'py-2.5 rounded-xl text-xs font-bold transition bg-white dark:bg-slate-900 text-blue-600 shadow-sm';
+        tabAdmin.className = 'py-2.5 rounded-xl text-xs font-bold transition text-slate-500 hover:text-slate-900 dark:hover:text-white';
+        guideWrap.classList.remove('hidden');
+        label.textContent = 'Personal PIN';
+        input.placeholder = 'Enter 4-digit PIN (default: 1234)';
+      }
+      input.value = '';
+    }
+
+    function toggleSecretVisibility() {
+      const inp = document.getElementById('login-secret');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    function resetDefaultPasswords() {
+      window.AppState.settings.adminPassword = '123456';
+      window.AppState.settings.driverPins = window.AppState.settings.driverPins || {};
+      (window.AppState.settings.driverNames || ['Prashan Rasiah']).forEach(n => {
+        window.AppState.settings.driverPins[n] = '1234';
+      });
+      saveState();
+      clearPinFailures();
+      checkLockBanner();
+      showToast('Passwords reset to default (Admin: 123456, PIN: 1234)', 'success');
+    }
+
+    function checkLockBanner() {
+      const lock = getPinLockState();
+      const banner = document.getElementById('lock-banner');
+      if (lock.until && Date.now() < lock.until) {
+        const secs = Math.ceil((lock.until - Date.now()) / 1000);
+        banner.textContent = `Too many failed attempts. Locked for ${secs}s.`;
+        banner.classList.remove('hidden');
+        setTimeout(checkLockBanner, 1000);
+        return true;
+      }
+      banner.classList.add('hidden');
+      return false;
+    }
+
+    function showDriverSplash(guideName, onDone) {
+      const loader = document.getElementById('unlockLoader');
+      const hello = document.getElementById('ulHello');
+      const car = document.getElementById('ulCar');
+      if (!loader) { onDone(); return; }
+      if (hello) hello.textContent = `Welcome back, ${guideName || 'Guide'}`;
+      loader.classList.add('show');
+      if (car) {
+        car.classList.remove('go');
+        void car.offsetWidth;
+        car.classList.add('go');
+      }
+      let finished = false;
+      const done = () => { if (finished) return; finished = true; onDone(); };
+      loader.onclick = done;
+      setTimeout(done, 1750);
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      if (checkLockBanner()) return;
+
+      const secret = document.getElementById('login-secret').value.trim();
+      if (currentRole === 'admin') {
+        const expectedAdmin = String(window.AppState.settings.adminPassword || '123456').trim();
+        if (secret === expectedAdmin) {
+          clearPinFailures();
+          setAuthSession('admin', null);
+          window.location.href = 'dashboard.html';
+        } else {
+          const lock = recordPinFailure();
+          checkLockBanner();
+          showToast(`Invalid admin password (${3 - lock.fails} tries left)`, 'error');
+        }
+      } else {
+        const guide = document.getElementById('login-guide-name').value;
+        const expected = String((window.AppState.settings.driverPins || {})[guide] || '1234').trim();
+        if (secret === expected) {
+          clearPinFailures();
+          setAuthSession('guide', guide);
+          showDriverSplash(guide, () => {
+            window.location.href = 'dashboard.html';
+          });
+        } else {
+          const lock = recordPinFailure();
+          checkLockBanner();
+          showToast(`Invalid PIN for ${guide}`, 'error');
+        }
+      }
+    }
+
+    function handleLoadHistory() {
+      if (!window.GOLANKA_HISTORY_BACKUP) return showToast('Backup not found', 'error');
+      window.AppState = normalizeBackupData(window.GOLANKA_HISTORY_BACKUP);
+      saveState();
+      clearPinFailures();
+      checkLockBanner();
+      populateGuides();
+      showToast(`History restored! (${window.AppState.tours.length} tours, Admin PW: ${window.AppState.settings.adminPassword})`, 'success');
+    }
+
+    window.addEventListener('golanka-sync-update', () => {
+      populateGuides();
+      const dot = document.getElementById('sync-dot');
+      const lbl = document.getElementById('sync-label');
+      if (dot && lbl) {
+        dot.className = `w-2 h-2 rounded-full ${window.SyncStatus === 'connected' ? 'bg-emerald-500' : 'bg-amber-400'}`;
+        lbl.textContent = window.SyncStatus === 'connected' ? 'Cloud Synced' : 'Local Ready';
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if ((!window.AppState.tours || window.AppState.tours.length === 0) && window.GOLANKA_HISTORY_BACKUP) {
+        window.AppState = normalizeBackupData(window.GOLANKA_HISTORY_BACKUP);
+        saveState();
+      }
+      populateGuides();
+      checkLockBanner();
+      if (new URLSearchParams(window.location.search).get('reason') === 'idle') {
+        document.getElementById('idle-banner').classList.remove('hidden');
+      }
+    });
+  </script>
+</body>
+</html>

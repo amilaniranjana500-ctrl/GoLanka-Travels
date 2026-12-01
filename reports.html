@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reports — GoLanka Travels</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+  <div id="app-navbar"></div>
+
+  <main class="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-7 space-y-4 sm:space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-4 animate-fade-up no-print">
+      <div>
+        <h1 class="font-display text-2xl sm:text-3xl font-extrabold">Reports &amp; Analytics</h1>
+        <p class="text-xs sm:text-sm text-slate-500">Tour profit, car profit, monthly P&amp;L, salary payments &amp; cash book</p>
+      </div>
+      <button onclick="window.print()" class="w-full sm:w-auto px-4 py-2.5 rounded-full bg-blue-600 text-white text-xs font-bold shadow-sm">🖨️ Print / Save PDF</button>
+    </div>
+
+    <!-- 6-Tab Sub-Navigation -->
+    <div class="soft-pill p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full animate-fade-up stagger-1 no-print">
+      <button onclick="setReportTab('tour')" class="rep-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="tour">📊 Tour Profit</button>
+      <button onclick="setReportTab('car')" class="rep-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="car">🚐 Car Profit</button>
+      <button onclick="setReportTab('monthlysummary')" class="rep-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="monthlysummary">🗓️ Monthly Summary</button>
+      <button onclick="setReportTab('payment')" class="rep-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="payment">💳 Payments</button>
+      <button onclick="setReportTab('cashbook')" class="rep-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="cashbook">💼 Cash Book</button>
+      <button onclick="setReportTab('tourhistory')" class="rep-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="tourhistory">📜 Tour History</button>
+    </div>
+
+    <section id="report-content" class="animate-fade-up stagger-2"></section>
+  </main>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/calculations.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    let auth = null;
+    let activeTab = 'tour';
+    let selectedMonth = todayStr().slice(0, 7);
+    let cbPeriod = 'thismonth';
+
+    function setReportTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.rep-tab').forEach(b => {
+        const on = b.dataset.tab === tab;
+        b.className = `rep-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition ${
+          on ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+        }`;
+      });
+      renderReport();
+    }
+
+    function renderReport() {
+      const box = document.getElementById('report-content');
+      const state = window.AppState;
+
+      if (activeTab === 'tour') {
+        const tours = state.tours.filter(t => t.status !== 'cancelled');
+        box.innerHTML = `
+          <div class="grid md:grid-cols-2 gap-4">
+            ${tours.map(t => {
+              const a = tourAggregates(t, state.settings);
+              return `
+                <div class="soft-card p-4 sm:p-5 space-y-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-xs font-mono-num text-blue-600 font-bold">${t.startDate} → ${t.endDate}</div>
+                      <h3 class="font-display font-bold text-base truncate">${t.id}</h3>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase bg-slate-100 dark:bg-slate-800 shrink-0">${t.status}</span>
+                  </div>
+                  <div class="space-y-1.5 text-xs">
+                    <div class="flex justify-between"><span>Package + Admin Share + Guest Adv:</span><span class="font-mono-num font-semibold">${fmtRs((Number(t.packagePrice)||0) + a.totalAdminShare + (Number(t.guestExpenseAdvance)||0))}</span></div>
+                    <div class="flex justify-between text-rose-500"><span>Expenses + Salary + Agent Comm:</span><span class="font-mono-num">-${fmtRs(a.cost)}</span></div>
+                    <div class="flex justify-between font-bold pt-1 border-t dark:border-slate-800"><span>Gross Tour Profit:</span><span class="font-mono-num">${fmtRs(a.profit)}</span></div>
+                    <div class="flex justify-between text-slate-400"><span>Wastage (Tyres ${fmtRs(a.tyres)} + Ins ${fmtRs(a.insurance)}):</span><span class="font-mono-num">-${fmtRs(a.wastage)}</span></div>
+                    <div class="flex justify-between font-extrabold text-sm pt-1 border-t dark:border-slate-800">
+                      <span>After Wastage Net:</span>
+                      <span class="font-mono-num ${a.afterWastage >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${fmtRs(a.afterWastage)}</span>
+                    </div>
+                  </div>
+                </div>`;
+            }).join('') || '<div class="soft-card p-8 text-center text-sm text-slate-500">No tours yet.</div>'}
+          </div>`;
+      }
+
+      else if (activeTab === 'car') {
+        const srv = serviceDueStatus(state);
+        const gaps = personalUsageGaps(state);
+        const endedWithKm = state.tours.filter(t => t.startKm && t.endKm);
+        let totalKm = 0, totalLiters = 0;
+        endedWithKm.forEach(t => {
+          const a = tourAggregates(t, state.settings);
+          if (!a.kmFlaggedTypo) { totalKm += a.km; totalLiters += a.totalFuelLiters; }
+        });
+        const avgEff = totalLiters > 0 ? (totalKm / totalLiters).toFixed(2) : '0.00';
+
+        box.innerHTML = `
+          <div class="space-y-5">
+            <div class="grid sm:grid-cols-3 gap-4">
+              <div class="soft-card p-5"><div class="text-xs text-slate-400">Highest Odometer</div><div class="font-mono-num text-2xl font-extrabold mt-1">${fmtNum(srv.current)} km</div><div class="text-xs text-slate-500 mt-1">Service due at ${fmtNum(srv.dueAt)} km</div></div>
+              <div class="soft-card p-5"><div class="text-xs text-slate-400">Service Status</div><div class="font-mono-num text-2xl font-extrabold mt-1 ${srv.overdue?'text-rose-600':'text-emerald-600'}">${srv.overdue ? 'OVERDUE' : fmtNum(srv.remaining)+' km'}</div><div class="text-xs text-slate-500 mt-1">Interval: ${fmtNum(state.settings.serviceIntervalKm)} km</div></div>
+              <div class="soft-card p-5"><div class="text-xs text-slate-400">Fleet Fuel Efficiency</div><div class="font-mono-num text-2xl font-extrabold mt-1 text-blue-600">${avgEff} km/L</div><div class="text-xs text-slate-500 mt-1">Excludes &gt;5,000 km typos</div></div>
+            </div>
+            <div class="soft-card p-6">
+              <h3 class="font-display font-bold text-base mb-3">Personal Usage KM Gaps (Between Tours)</h3>
+              ${gaps.length === 0 ? '<p class="text-sm text-slate-500">No inter-tour personal KM gaps detected.</p>' : `
+                <div class="space-y-2 text-xs">
+                  ${gaps.map(g => `
+                    <div class="flex justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
+                      <span>${g.fromTour} → ${g.toTour}</span>
+                      <span class="font-mono-num font-bold ${g.typoFlag?'text-rose-600':''}">${fmtNum(g.gapKm)} km ${g.typoFlag ? '⚠ Likely Typo (>2,000 km)' : ''}</span>
+                    </div>`).join('')}
+                </div>`}
+            </div>
+          </div>`;
+      }
+
+      else if (activeTab === 'monthlysummary') {
+        const s = monthlyProfitSummary(selectedMonth, state);
+        box.innerHTML = `
+          <div class="soft-card p-6 space-y-5">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display font-bold text-lg">Monthly Profit Summary</h3>
+              <input type="month" value="${selectedMonth}" onchange="selectedMonth=this.value;renderReport();" class="px-3 py-1.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-xs font-mono-num font-bold" />
+            </div>
+            <div class="grid sm:grid-cols-2 gap-4 text-sm">
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 space-y-2">
+                <div class="text-xs font-bold uppercase text-slate-400">Tour Revenue &amp; Direct Costs</div>
+                <div class="flex justify-between"><span>Package Share:</span><span class="font-mono-num">${fmtRs(s.packageShare)}</span></div>
+                <div class="flex justify-between"><span>Admin Comm. Share:</span><span class="font-mono-num">${fmtRs(s.adminShare)}</span></div>
+                <div class="flex justify-between"><span>Guest Advance Share:</span><span class="font-mono-num">${fmtRs(s.guestAdvanceShare)}</span></div>
+                <div class="flex justify-between text-rose-500"><span>Expenses + Salary + Agent:</span><span class="font-mono-num">-${fmtRs(s.expenses + s.salary + s.agentCommissionShare)}</span></div>
+                <div class="flex justify-between pt-2 border-t dark:border-slate-700 font-bold"><span>Tour Profit:</span><span class="font-mono-num text-emerald-600">${fmtRs(s.tourProfit)}</span></div>
+              </div>
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 space-y-2">
+                <div class="text-xs font-bold uppercase text-slate-400">Vehicle &amp; Fleet Overhead</div>
+                <div class="flex justify-between"><span>Tyres + Insurance Wastage:</span><span class="font-mono-num">${fmtRs(s.tyres + s.insurance)}</span></div>
+                <div class="flex justify-between"><span>Service + Repairs + Admin:</span><span class="font-mono-num">${fmtRs(s.service + s.repairs + s.adminCosts)}</span></div>
+                <div class="flex justify-between"><span>Lease (After 10th):</span><span class="font-mono-num">${fmtRs(s.lease)}</span></div>
+                <div class="flex justify-between pt-2 border-t dark:border-slate-700 font-bold"><span>Net Monthly Profit:</span><span class="font-mono-num ${s.monthlyProfit>=0?'text-emerald-600':'text-rose-500'}">${fmtRs(s.monthlyProfit)}</span></div>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      else if (activeTab === 'payment') {
+        const ps = getPendingSalarySummary(state);
+        const hist = state.payments || [];
+        box.innerHTML = `
+          <div class="grid lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-6 soft-card p-6 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-lg">Pending Guide Salary</h3>
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-600">${ps.targetMonth || 'All Paid'}</span>
+              </div>
+              ${ps.items.length === 0 ? '<p class="text-sm text-slate-500">No unpaid eligible days.</p>' : `
+                <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 flex items-center justify-between">
+                  <div>
+                    <div class="text-xs text-slate-500">${ps.targetMonth} • ${ps.items.length} days</div>
+                    <div class="font-mono-num text-2xl font-extrabold text-emerald-600">${fmtRs(ps.total)}</div>
+                    ${ps.deferredCount > 0 ? `<div class="text-[11px] text-amber-600">${ps.deferredCount} newer-month days wait for next payment</div>` : ''}
+                  </div>
+                  <button onclick="verifyAndPaySalary()" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-white font-bold text-xs no-print">Mark as Paid</button>
+                </div>
+                <div class="space-y-1.5 max-h-60 overflow-y-auto text-xs">
+                  ${ps.items.map(i => `<div class="flex justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50"><span>${i.date} • ${i.guideName} (${i.tourId})</span><span class="font-mono-num font-bold">${fmtRs(i.total)}</span></div>`).join('')}
+                </div>`}
+            </div>
+            <div class="lg:col-span-6 soft-card p-6 space-y-4">
+              <h3 class="font-display font-bold text-lg">Payment History (Paysheets)</h3>
+              <div class="space-y-2 text-xs">
+                ${hist.map(p => `
+                  <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
+                    <div><div class="font-bold">Paysheet ${p.month}</div><div class="text-slate-400">Paid on ${p.paidDate} • ${p.items?.length||0} days</div></div>
+                    <div class="flex items-center gap-3">
+                      <span class="font-mono-num font-bold text-emerald-600">${fmtRs(p.total)}</span>
+                      <button onclick="downloadPaymentRecordPdf('${p.id}')" class="no-print px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-[11px] font-bold">⬇️ PDF</button>
+                    </div>
+                  </div>`).join('') || '<p class="text-sm text-slate-500">No payments recorded yet.</p>'}
+              </div>
+            </div>
+          </div>`;
+      }
+
+      else if (activeTab === 'cashbook') {
+        const cb = buildCashBook(state, cbPeriod);
+        box.innerHTML = `
+          <div class="soft-card p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h3 class="font-display font-bold text-lg">Live Cash Book</h3>
+              <div class="flex gap-2 no-print">
+                <select onchange="cbPeriod=this.value;renderReport();" class="px-3 py-2 rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-xs font-bold">
+                  <option value="thismonth" ${cbPeriod==='thismonth'?'selected':''}>This Month</option>
+                  <option value="lastmonth" ${cbPeriod==='lastmonth'?'selected':''}>Last Month</option>
+                  <option value="all" ${cbPeriod==='all'?'selected':''}>All Time</option>
+                </select>
+                <button onclick="openManualCashModal()" class="px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">+ Manual Entry</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50"><div class="text-[11px] text-slate-400">Opening</div><div class="font-mono-num font-bold text-sm">${fmtRs(cb.openingBalance)}</div></div>
+              <div class="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30"><div class="text-[11px] text-emerald-600">Cash In</div><div class="font-mono-num font-bold text-sm text-emerald-600">${fmtRs(cb.totalIn)}</div></div>
+              <div class="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/30"><div class="text-[11px] text-rose-600">Cash Out</div><div class="font-mono-num font-bold text-sm text-rose-600">${fmtRs(cb.totalOut)}</div></div>
+              <div class="p-3.5 rounded-2xl bg-slate-900 text-white"><div class="text-[11px] text-slate-400">Closing</div><div class="font-mono-num font-bold text-sm text-emerald-400">${fmtRs(cb.closingBalance)}</div></div>
+            </div>
+            <div class="overflow-x-auto -mx-2 px-2">
+              <table class="w-full text-left text-xs whitespace-nowrap">
+                <thead class="border-b dark:border-slate-800 text-slate-400 uppercase"><tr><th class="py-2 pr-3">Date</th><th class="py-2 pr-3">Category</th><th class="py-2 pr-3">Description</th><th class="py-2 pr-3 text-right">Amount</th><th class="py-2 text-right">Running</th></tr></thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
+                  ${cb.rows.map(r => `
+                    <tr class="${r.type==='memo'?'opacity-60':''}">
+                      <td class="py-2.5 pr-3 font-mono-num">${r.date}</td>
+                      <td class="py-2.5 pr-3 font-semibold">${r.category}</td>
+                      <td class="py-2.5 pr-3">${r.description}</td>
+                      <td class="py-2.5 pr-3 text-right font-mono-num font-bold ${r.type==='in'?'text-emerald-600':r.type==='out'?'text-rose-500':'text-slate-400'}">${r.type==='in'?'+':r.type==='out'?'-':''}${fmtRs(r.amount)}</td>
+                      <td class="py-2.5 text-right font-mono-num">${fmtRs(r.running)}</td>
+                    </tr>`).join('') || '<tr><td colspan="5" class="py-6 text-center text-slate-400">No entries.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+      }
+
+      else if (activeTab === 'tourhistory') {
+        box.innerHTML = `
+          <div class="soft-card p-4 sm:p-6 space-y-4">
+            <h3 class="font-display font-bold text-lg">Complete Tour History (${state.tours.length})</h3>
+            <div class="space-y-2.5 text-xs">
+              ${state.tours.map(t => {
+                const a = tourAggregates(t, state.settings);
+                return `
+                  <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
+                    <div>
+                      <div class="font-bold">${t.id} <span class="ml-2 px-2 py-0.5 rounded-full text-[10px] uppercase bg-slate-200 dark:bg-slate-700">${t.status}</span></div>
+                      <div class="text-slate-400">${t.startDate} → ${t.endDate} • Guide: ${t.assignedGuide} • ${fmtNum(a.km)} km</div>
+                    </div>
+                    <div class="font-mono-num font-bold text-right">
+                      <div>Pkg: ${fmtRs(t.packagePrice)}</div>
+                      <div class="${a.afterWastage>=0?'text-emerald-600':'text-rose-500'}">Net: ${fmtRs(a.afterWastage)}</div>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>`;
+      }
+    }
+
+    function downloadPaymentRecordPdf(payId) {
+      const p = (window.AppState.payments || []).find(x => x.id === payId);
+      if (!p) return;
+      const entries = p.entries || p.items || [];
+      let totalSalary = 0, foodCost = 0, roomCost = 0;
+      const rows = entries.map(e => {
+        const sal = Number(e.salary ?? e.total) || 0;
+        totalSalary += sal;
+        foodCost += Number(e.foodCost) || 0;
+        roomCost += Number(e.roomCharges) || 0;
+        return { date: e.date, tourId: e.tourLabel || e.tourId, salary: sal };
+      }).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      const payPeriod = rows.length ? `${fmtSlipDate(rows[0].date)} – ${fmtSlipDate(rows[rows.length-1].date)}` : p.month;
+      openPaysheetPdf({ payPeriod, paidOn: p.paidDate, rows, totalSalary: totalSalary || p.total, foodCost, roomCost });
+    }
+
+    function verifyAndPaySalary() {
+      const pin = prompt('Enter Payment PIN (default: 1234):');
+      if (pin === null) return;
+      if (pin.trim() !== String(window.AppState.settings.paymentPin || '1234')) {
+        return showToast('Incorrect Payment PIN!', 'error');
+      }
+      const ps = getPendingSalarySummary(window.AppState);
+      if (ps.items.length === 0) return;
+      window.AppState.payments.unshift({ id: uid('pay'), month: ps.targetMonth, paidDate: todayStr(), total: ps.total, items: ps.items });
+      saveState(); renderReport(); showToast(`Paid ${fmtRs(ps.total)} for ${ps.targetMonth}!`, 'success');
+    }
+
+    function openManualCashModal() {
+      openModal('Add Manual Cashbook Entry', `
+        <form onsubmit="submitManualCash(event)" class="space-y-4 text-sm">
+          <div class="grid grid-cols-2 gap-3">
+            <select id="mc-type" class="px-3 py-2 rounded-xl border dark:bg-slate-800 dark:border-slate-700"><option value="in">Cash In (+)</option><option value="out">Cash Out (-)</option></select>
+            <input id="mc-amt" type="number" required placeholder="Amount (Rs.)" class="px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
+          </div>
+          <input id="mc-desc" required placeholder="Description" class="w-full px-3 py-2 rounded-xl border dark:bg-slate-800 dark:border-slate-700" />
+          <button type="submit" class="w-full py-3 rounded-2xl bg-blue-600 text-white font-bold">Save Entry</button>
+        </form>
+      `);
+    }
+
+    function submitManualCash(e) {
+      e.preventDefault();
+      window.AppState.manualCashbook.push({ id: uid('mc'), date: todayStr(), type: document.getElementById('mc-type').value, amount: Number(document.getElementById('mc-amt').value)||0, description: document.getElementById('mc-desc').value.trim() });
+      saveState(); closeModal(); renderReport(); showToast('Manual entry added!', 'success');
+    }
+
+    window.addEventListener('golanka-sync-update', () => { if (auth) renderReport(); });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      auth = requireAuth(['admin']);
+      if (!auth) return;
+      renderNavbar('reports');
+      const urlTab = new URLSearchParams(window.location.search).get('tab');
+      const valid = ['tour', 'car', 'monthlysummary', 'payment', 'cashbook', 'tourhistory'];
+      setReportTab(valid.includes(urlTab) ? urlTab : 'tour');
+    });
+  </script>
+</body>
+</html>
