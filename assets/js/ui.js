@@ -80,13 +80,32 @@ function renderNavbar(activePage) {
   if (!auth) return;
 
   const isAdmin = auth.role === 'admin';
+  const navSvg = (path, cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
   const navItems = [
-    { id: 'dashboard', label: 'Home', href: 'dashboard.html', icon: '🏠', show: true },
-    { id: 'daily-log', label: 'Daily Log', href: 'daily-log.html', icon: '🗺️', show: true },
-    { id: 'salary', label: 'Salary', href: 'salary.html', icon: '💵', show: !isAdmin },
-    { id: 'finance', label: 'Finance', href: 'finance.html', icon: '💰', show: isAdmin },
-    { id: 'reports', label: 'Reports', href: 'reports.html', icon: '📊', show: isAdmin },
-    { id: 'settings', label: 'Settings', href: 'settings.html', icon: '⚙️', show: true }
+    {
+      id: 'dashboard', label: 'Home', href: 'dashboard.html', show: true,
+      icon: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V19a2 2 0 002 2h10a2 2 0 002-2V9.5"/>'
+    },
+    {
+      id: 'daily-log', label: 'Daily Log', href: 'daily-log.html', show: true,
+      icon: '<path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/>'
+    },
+    {
+      id: 'salary', label: 'Salary', href: 'salary.html', show: !isAdmin,
+      icon: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>'
+    },
+    {
+      id: 'finance', label: 'Finance', href: 'finance.html', show: isAdmin,
+      icon: '<path d="M19 7V4a1 1 0 00-1-1H5a2 2 0 000 4h15a1 1 0 011 1v4h-3a2 2 0 000 4h3a1 1 0 001-1v-2a1 1 0 00-1-1"/><path d="M3 5v14a2 2 0 002 2h15a1 1 0 001-1v-4"/>'
+    },
+    {
+      id: 'reports', label: 'Reports', href: 'reports.html', show: isAdmin,
+      icon: '<path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/>'
+    },
+    {
+      id: 'settings', label: 'Settings', href: 'settings.html', show: true,
+      icon: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>'
+    }
   ].filter(i => i.show);
 
   const navContainer = document.getElementById('app-navbar');
@@ -121,7 +140,7 @@ function renderNavbar(activePage) {
                 ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm'
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }">
-              <span>${item.icon}</span>
+              <span>${navSvg(item.icon, 'w-4 h-4')}</span>
               <span>${item.label}</span>
             </a>
           `).join('')}
@@ -146,7 +165,7 @@ function renderNavbar(activePage) {
           <a href="${item.href}" class="flex flex-col items-center justify-center gap-0.5 flex-1 max-w-[84px] min-h-[48px] px-2 py-1 rounded-2xl text-[10px] font-bold transition active:scale-95 ${
             activePage === item.id ? 'text-blue-600 dark:text-blue-400 bg-blue-500/15 dark:bg-blue-400/20 shadow-inner' : 'text-slate-600 dark:text-slate-300'
           }">
-            <span class="text-lg leading-none">${item.icon}</span>
+            <span>${navSvg(item.icon, 'w-[22px] h-[22px]')}</span>
             <span class="truncate">${item.label}</span>
           </a>
         `).join('')}
