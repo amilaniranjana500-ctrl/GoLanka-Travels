@@ -11,11 +11,11 @@
 <body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
   <div id="app-navbar"></div>
 
-  <main class="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-7">
+  <main class="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-7 overflow-x-hidden">
     <!-- Main Grid -->
-    <div id="dl-content" class="grid lg:grid-cols-12 gap-5 sm:gap-6 items-start animate-fade-up">
+    <div id="dl-content" class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start animate-fade-up">
       <!-- Top Tour & Date Bar (Left 8 cols on desktop, 1st on mobile) -->
-      <section class="lg:col-span-8 lg:col-start-1 lg:row-start-1 order-1 soft-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <section class="min-w-0 w-full lg:col-span-8 lg:col-start-1 lg:row-start-1 order-1 soft-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
           <div class="min-w-0">
             <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Select Tour</label>
@@ -31,8 +31,8 @@
       </section>
 
       <!-- Right Column on Desktop: Live Day / All Days Summary Card (2nd on mobile) -->
-      <aside class="lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-2 order-2 lg:order-none space-y-6">
-        <div class="rounded-3xl bg-slate-900 text-white p-5 sm:p-6 shadow-xl space-y-5 lg:sticky lg:top-24">
+      <aside class="min-w-0 w-full lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-2 order-2 lg:order-none space-y-6">
+        <div class="rounded-3xl bg-slate-900/90 backdrop-blur-xl border border-white/10 text-white p-4 sm:p-6 shadow-xl space-y-4 sm:space-y-5 lg:sticky lg:top-24">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 id="summary-card-title" class="font-display font-bold text-base sm:text-lg whitespace-nowrap">📊 Live Day Summary</h3>
             <span id="sal-eligible-badge" class="px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0"></span>
@@ -48,8 +48,8 @@
       </aside>
 
       <!-- Left Column on Desktop: All Days Table (when ALL) OR Day Telemetry, Expenses & Income -->
-      <div id="all-days-summary" class="hidden lg:col-span-8 lg:col-start-1 lg:row-start-2 order-3 space-y-5"></div>
-      <div id="day-editor-col" class="lg:col-span-8 lg:col-start-1 lg:row-start-2 order-3 space-y-6">
+      <div id="all-days-summary" class="hidden min-w-0 w-full lg:col-span-8 lg:col-start-1 lg:row-start-2 order-3 space-y-5"></div>
+      <div id="day-editor-col" class="min-w-0 w-full lg:col-span-8 lg:col-start-1 lg:row-start-2 order-3 space-y-6">
 
         <!-- Audit Day Banner -->
         <div id="audit-banner" class="hidden rounded-3xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 p-5 space-y-3">

@@ -127,7 +127,7 @@ function renderNavbar(activePage) {
           `).join('')}
         </nav>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0">
           <div class="hidden sm:block">${roleBadge}</div>
           <button onclick="toggleTheme()" title="Toggle Theme" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition">
             <span id="theme-icon">${themeIcon}</span>
@@ -137,19 +137,21 @@ function renderNavbar(activePage) {
           </button>
         </div>
       </div>
+    </header>
 
-      <!-- Mobile Fixed Bottom App Bar -->
-      <div class="md:hidden fixed bottom-0 inset-x-0 z-50 flex items-center justify-around border-t border-slate-200/80 dark:border-slate-800 px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-[0_-4px_20px_rgba(15,23,42,0.08)]">
+    <!-- Mobile Fixed Floating Glass Bottom App Bar (Outside header so backdrop-blur doesn't trap fixed positioning on iOS) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-50 px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-1 pointer-events-none no-print">
+      <div class="pointer-events-auto flex items-center justify-around rounded-[26px] border border-white/60 dark:border-white/15 bg-white/75 dark:bg-slate-900/75 backdrop-blur-2xl shadow-[0_8px_32px_rgba(15,23,42,0.18)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.55)] px-1.5 py-1.5">
         ${navItems.map(item => `
-          <a href="${item.href}" class="flex flex-col items-center justify-center gap-0.5 min-w-[56px] min-h-[48px] px-2 py-1 rounded-2xl text-[10px] font-bold transition active:scale-95 ${
-            activePage === item.id ? 'text-blue-600 dark:text-blue-400 bg-blue-50/90 dark:bg-blue-950/60' : 'text-slate-500 dark:text-slate-400'
+          <a href="${item.href}" class="flex flex-col items-center justify-center gap-0.5 flex-1 max-w-[84px] min-h-[48px] px-2 py-1 rounded-2xl text-[10px] font-bold transition active:scale-95 ${
+            activePage === item.id ? 'text-blue-600 dark:text-blue-400 bg-blue-500/15 dark:bg-blue-400/20 shadow-inner' : 'text-slate-600 dark:text-slate-300'
           }">
             <span class="text-lg leading-none">${item.icon}</span>
-            <span>${item.label}</span>
+            <span class="truncate">${item.label}</span>
           </a>
         `).join('')}
       </div>
-    </header>
+    </nav>
   `;
 }
 
