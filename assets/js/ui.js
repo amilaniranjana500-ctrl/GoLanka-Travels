@@ -284,11 +284,149 @@ function checkHousekeepingReminders() {
   }
 }
 
+/* Monthly End Report PDF (Auto-download via jsPDF with Outstanding & Pending Payment IS No.) */
+async function downloadMonthlyEndReportPdf(month) {
+  const state = window.AppState;
+  if (!state || typeof monthlyProfitSummary !== 'function' || typeof outstandingPayments !== 'function') return;
+  const targetMonth = month || todayStr().slice(0, 7);
+  const s = monthlyProfitSummary(targetMonth, state);
+  const out = outstandingPayments(state);
+  const pendingActiveTours = (state.tours || []).filter(t =>
+    (t.status === 'active' || t.status === 'upcoming') && !t.paymentReceived
+  );
+  const co = state.settings?.companyName || 'GoLanka Travels';
+  const fR = (v) => 'Rs. ' + Math.round(Number(v) || 0).toLocaleString('en-US');
+
+  try {
+    if (typeof loadScriptOnce === 'function') {
+      await loadScriptOnce('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
+    }
+    const jsPDF = window.jspdf?.jsPDF;
+    if (!jsPDF) throw new Error('jsPDF unavailable');
+
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+    let y = 44;
+    const left = 40;
+    const right = 555;
+    const lineH = 17;
+
+    const addLine = (label, val, bold = false, color = [15, 23, 42]) => {
+      if (y > 775) { doc.addPage(); y = 44; }
+      doc.setFont('helvetica', bold ? 'bold' : 'normal');
+      doc.setFontSize(10);
+      doc.setTextColor(...color);
+      doc.text(String(label), left, y);
+      if (val !== undefined && val !== '') {
+        doc.text(String(val), right, y, { align: 'right' });
+      }
+      y += lineH;
+    };
+
+    // Header
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(16);
+    doc.setTextColor(13, 122, 95);
+    doc.text(co, left, y);
+    y += 18;
+    doc.setFontSize(12);
+    doc.setTextColor(15, 23, 42);
+    doc.text(`Monthly End Report — ${targetMonth}`, left, y);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(100, 116, 139);
+    doc.text(`Generated: ${todayStr()}`, right, y, { align: 'right' });
+    y += 12;
+    doc.setDrawColor(203, 213, 225);
+    doc.line(left, y, right, y);
+    y += 20;
+
+    // 1. Monthly P&L Summary
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(37, 99, 235);
+    doc.text('1. Monthly Profit & Loss Summary', left, y);
+    y += 18;
+    addLine('Package Share', fR(s.packageShare));
+    addLine('Admin Commission Share', fR(s.adminShare));
+    addLine('Guest Advance Share', fR(s.guestAdvanceShare));
+    addLine('Expenses + Salary + Agent Comm.', '-' + fR(s.expenses + s.salary + s.agentCommissionShare), false, [225, 29, 72]);
+    addLine('Tour Profit', fR(s.tourProfit), true, [13, 122, 95]);
+    y += 4;
+    addLine('Tyres + Insurance Wastage', '-' + fR(s.tyres + s.insurance));
+    addLine('Service + Repairs + Admin Costs', '-' + fR(s.service + s.repairs + s.adminCosts));
+    addLine('Lease (Counts >= 10th)', '-' + fR(s.lease));
+    addLine('NET MONTHLY PROFIT', fR(s.monthlyProfit), true, s.monthlyProfit >= 0 ? [13, 122, 95] : [225, 29, 72]);
+    y += 14;
+
+    // 2. Outstanding Ended Tours (Unpaid)
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(217, 119, 6);
+    doc.text(`2. Outstanding Receivables — Ended Unpaid Tours (${out.list.length})`, left, y);
+    y += 18;
+    if (out.list.length === 0) {
+      addLine('No outstanding ended tours.', '', false, [100, 116, 139]);
+    } else {
+      addLine('IS / Tour ID   |   Dates   |   Guide   |   Overdue', 'Receivable', true, [71, 85, 105]);
+      out.list.forEach(o => {
+        const t = (state.tours || []).find(x => x.id === o.tourId) || {};
+        addLine(`${o.tourId}  |  ${t.startDate || ''} to ${t.endDate || ''}  |  ${t.assignedGuide || '-'}  |  ${o.daysOverdue}d`, fR(o.amount));
+      });
+      addLine('Total Outstanding (Ended Tours)', fR(out.total), true, [217, 119, 6]);
+    }
+    y += 14;
+
+    // 3. Active / Upcoming Pending Payment Tours
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(15, 23, 42);
+    doc.text(`3. Ongoing & Upcoming Pending Payment Tours (${pendingActiveTours.length})`, left, y);
+    y += 18;
+    if (pendingActiveTours.length === 0) {
+      addLine('No ongoing/upcoming pending payment tours.', '', false, [100, 116, 139]);
+    } else {
+      let pendTotal = 0;
+      addLine('IS / Tour ID   |   Status   |   Dates   |   Guide', 'Package Price', true, [71, 85, 105]);
+      pendingActiveTours.forEach(t => {
+        const amt = Number(t.packagePrice) || 0;
+        pendTotal += amt;
+        addLine(`${t.id}  |  ${t.status.toUpperCase()}  |  ${t.startDate} to ${t.endDate}  |  ${t.assignedGuide || '-'}`, fR(amt));
+      });
+      addLine('Total Pending (Ongoing / Upcoming)', fR(pendTotal), true, [37, 99, 235]);
+    }
+
+    doc.save(`GoLanka-Monthly-End-Report-${targetMonth}.pdf`);
+    showToast(`Monthly End Report (${targetMonth}) downloaded!`, 'success');
+  } catch (err) {
+    console.warn('jsPDF fallback to print:', err);
+    showToast('Could not auto-download PDF; opening print view.', 'warning');
+    window.print();
+  }
+}
+
+function checkAutoMonthlyEndReport() {
+  const auth = getAuthSession();
+  if (!auth || auth.role !== 'admin') return;
+  const now = new Date();
+  const dayOfMonth = now.getDate();
+  // Auto-download closed previous month's report on the 1st–3rd of the new month (once per month)
+  if (dayOfMonth <= 3) {
+    const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const prevYm = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+    const key = 'golanka_auto_mreport_' + prevYm;
+    if (!localStorage.getItem(key)) {
+      localStorage.setItem(key, '1');
+      downloadMonthlyEndReportPdf(prevYm);
+    }
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   applyTheme();
   initIdleAutoLogout();
   if (typeof initRealtimeSync === 'function') initRealtimeSync();
   setTimeout(checkHousekeepingReminders, 800);
+  setTimeout(checkAutoMonthlyEndReport, 1500);
 });
 
 window.addEventListener('golanka-sync-update', () => {

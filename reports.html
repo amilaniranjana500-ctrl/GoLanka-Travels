@@ -123,9 +123,12 @@
         const s = monthlyProfitSummary(selectedMonth, state);
         box.innerHTML = `
           <div class="soft-card p-6 space-y-5">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="font-display font-bold text-lg">Monthly Profit Summary</h3>
-              <input type="month" value="${selectedMonth}" onchange="selectedMonth=this.value;renderReport();" class="px-3 py-1.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-xs font-mono-num font-bold" />
+              <div class="flex flex-wrap items-center gap-2 no-print">
+                <input type="month" value="${selectedMonth}" onchange="selectedMonth=this.value;renderReport();" class="px-3 py-1.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-xs font-mono-num font-bold" />
+                <button onclick="downloadMonthlyEndReportPdf(selectedMonth)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm">⬇️ Monthly End Report (PDF)</button>
+              </div>
             </div>
             <div class="grid sm:grid-cols-2 gap-4 text-sm">
               <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 space-y-2">
