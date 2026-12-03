@@ -72,18 +72,12 @@ function defaultState() {
         'Prashan Rasiah': '1234',
         'Kasun Perera': '5678'
       },
-      syncEnabled: true,
       driverBackupAllowed: false,
       driverRestoreAllowed: false,
-      firebaseConfig: JSON.stringify({
-        apiKey: "AIzaSyCBko9T6gBfe0sFB8Yvw-9q-Hhj73Ws69o",
-        authDomain: "golanka-tourapp.firebaseapp.com",
-        projectId: "golanka-tourapp",
-        storageBucket: "golanka-tourapp.firebasestorage.app",
-        messagingSenderId: "303106901674",
-        appId: "1:303106901674:web:aa5bbbf8e59d9331f7b2d3"
-      }, null, 2),
-      syncCode: 'golanka-tours',
+      syncEnabled: true,
+      supabaseUrl: 'https://ayqcazajvsgpabrzjxfz.supabase.co',
+      supabaseKey: 'sb_publishable_-yOMBh3hJ539kqj8RoKZVQ_7aIxsRoy',
+      syncRoom: 'golanka-tours',
       theme: 'light'
     },
     tours: [],
@@ -260,23 +254,32 @@ function saveState() {
   } catch (err) {
     console.error('Failed to save state:', err);
   }
-  if (typeof pushCloudSync === 'function') pushCloudSync();
+  if (typeof scheduleRealtimePush === 'function') scheduleRealtimePush();
 }
 
 window.AppState = loadState();
 window.SyncStatus = 'off';
+window.SyncError = '';
 
-/* ============ FIREBASE FIRESTORE CLOUD SYNC (NO NODE.JS) ============ */
-let _fbDb = null;
-let _fbUnsub = null;
-
-function parseFirebaseCfg(text) {
-  if (!text) return null;
-  if (typeof text === 'object') return text;
-  try { return JSON.parse(text); } catch {
-    try { return Function('"use strict"; return (' + text + ')')(); } catch { return null; }
+/* ============ SUPABASE REAL-TIME SYNC (REST + WEBSOCKET, NO NODE.JS) ============ */
+const SYNC_DEVICE_KEY = 'golanka_device_id_v1';
+const DEVICE_ID = (() => {
+  try {
+    let id = localStorage.getItem(SYNC_DEVICE_KEY);
+    if (!id) {
+      id = 'dev-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      localStorage.setItem(SYNC_DEVICE_KEY, id);
+    }
+    return id;
+  } catch {
+    return 'dev-' + Math.random().toString(36).slice(2, 10);
   }
-}
+})();
+
+let _sbClient = null;
+let _sbChannel = null;
+let _pushTimer = null;
+let _lastRemoteTs = 0;
 
 function loadScriptOnce(src) {
   return new Promise((resolve, reject) => {
@@ -289,60 +292,125 @@ function loadScriptOnce(src) {
   });
 }
 
-async function initCloudSync() {
-  const s = window.AppState?.settings;
-  if (!s || !s.syncEnabled || !s.firebaseConfig) {
-    window.SyncStatus = 'off';
-    return;
-  }
-  window.SyncStatus = 'connecting';
+function setSyncStatus(st, errMsg = '') {
+  window.SyncStatus = st;
+  if (errMsg !== undefined) window.SyncError = errMsg;
   window.dispatchEvent(new CustomEvent('golanka-sync-update'));
+}
+
+function applyRemotePayload(row) {
+  if (!row || !row.payload) return;
+  if (row.updated_by === DEVICE_ID) return;
+  if (row.updated_at && Number(row.updated_at) <= _lastRemoteTs) return;
   try {
-    await loadScriptOnce('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
-    await loadScriptOnce('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js');
-    const cfg = parseFirebaseCfg(s.firebaseConfig);
-    if (!cfg || !window.firebase) return;
-    if (!firebase.apps.length) firebase.initializeApp(cfg);
-    _fbDb = firebase.firestore();
-    const code = (s.syncCode || 'golanka-tours').trim();
-    if (_fbUnsub) _fbUnsub();
-    _fbUnsub = _fbDb.collection('tourapp_sync').doc(code).onSnapshot((snap) => {
-      window.SyncStatus = 'connected';
-      if (snap.exists) {
-        const data = snap.data();
-        if (data && data.payload) {
-          try {
-            const parsed = JSON.parse(data.payload);
-            const merged = normalizeBackupData(parsed);
-            // Keep local session
-            merged.session = window.AppState.session;
-            window.AppState = merged;
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(window.AppState));
-          } catch (e) { console.warn('Sync parse warning:', e); }
-        }
-      }
-      window.dispatchEvent(new CustomEvent('golanka-sync-update'));
-    }, () => {
-      window.SyncStatus = 'offline';
-      window.dispatchEvent(new CustomEvent('golanka-sync-update'));
-    });
-  } catch (err) {
-    window.SyncStatus = 'offline';
+    const parsed = typeof row.payload === 'string' ? JSON.parse(row.payload) : row.payload;
+    const merged = normalizeBackupData(parsed);
+    merged.session = window.AppState.session;
+    // Preserve local Supabase credentials if remote doesn't have them
+    if (!merged.settings.supabaseUrl && window.AppState.settings?.supabaseUrl) {
+      merged.settings.supabaseUrl = window.AppState.settings.supabaseUrl;
+      merged.settings.supabaseKey = window.AppState.settings.supabaseKey;
+      merged.settings.syncRoom = window.AppState.settings.syncRoom;
+    }
+    window.AppState = merged;
+    _lastRemoteTs = Number(row.updated_at) || Date.now();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(window.AppState));
     window.dispatchEvent(new CustomEvent('golanka-sync-update'));
+  } catch (e) {
+    console.warn('Supabase payload parse warning:', e);
   }
 }
 
-async function pushCloudSync() {
-  if (!_fbDb || !window.AppState?.settings?.syncEnabled) return;
+const DEFAULT_SUPABASE_URL = 'https://ayqcazajvsgpabrzjxfz.supabase.co';
+const DEFAULT_SUPABASE_KEY = 'sb_publishable_-yOMBh3hJ539kqj8RoKZVQ_7aIxsRoy';
+
+async function initRealtimeSync() {
+  const s = window.AppState?.settings;
+  const url = (s?.supabaseUrl || DEFAULT_SUPABASE_URL).trim().replace(/\/+$/, '');
+  const key = (s?.supabaseKey || DEFAULT_SUPABASE_KEY).trim();
+  const room = (s?.syncRoom || 'golanka-tours').trim();
+
+  if (!s || !s.syncEnabled || !url || !key) {
+    if (_sbChannel && _sbClient) {
+      try { await _sbClient.removeChannel(_sbChannel); } catch {}
+    }
+    _sbClient = null;
+    _sbChannel = null;
+    setSyncStatus('off');
+    return;
+  }
+
+  setSyncStatus('connecting');
   try {
-    const code = (window.AppState.settings.syncCode || 'golanka-tours').trim();
+    await loadScriptOnce('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+    if (!window.supabase?.createClient) throw new Error('Supabase SDK failed to load');
+
+    _sbClient = window.supabase.createClient(url, key);
+
+    // 1. Initial pull
+    const { data, error } = await _sbClient
+      .from('golanka_sync')
+      .select('payload, updated_at, updated_by')
+      .eq('id', room)
+      .maybeSingle();
+
+    if (error) throw error;
+    if (data) applyRemotePayload(data);
+
+    // 2. Real-time WebSocket subscription
+    if (_sbChannel) {
+      try { await _sbClient.removeChannel(_sbChannel); } catch {}
+    }
+    _sbChannel = _sbClient
+      .channel('golanka_sync_' + room)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'golanka_sync', filter: `id=eq.${room}` },
+        (payload) => {
+          if (payload.new) applyRemotePayload(payload.new);
+        }
+      )
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') setSyncStatus('connected');
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setSyncStatus('offline');
+      });
+  } catch (err) {
+    console.warn('Supabase sync error:', err);
+    setSyncStatus('offline', err?.message || String(err));
+  }
+}
+
+function scheduleRealtimePush() {
+  if (!_sbClient || !window.AppState?.settings?.syncEnabled) return;
+  clearTimeout(_pushTimer);
+  _pushTimer = setTimeout(pushRealtimeSync, 250);
+}
+
+async function pushRealtimeSync() {
+  const s = window.AppState?.settings;
+  const url = (s?.supabaseUrl || DEFAULT_SUPABASE_URL).trim();
+  const key = (s?.supabaseKey || DEFAULT_SUPABASE_KEY).trim();
+  if (!_sbClient || !s?.syncEnabled || !url || !key) return;
+  try {
+    const room = (s.syncRoom || 'golanka-tours').trim();
     const copy = structuredClone(window.AppState);
     delete copy.session;
-    await _fbDb.collection('tourapp_sync').doc(code).set({
-      payload: JSON.stringify(copy),
-      updatedAt: Date.now()
-    }, { merge: true });
-  } catch (e) { /* offline */ }
+    const now = Date.now();
+    const { error } = await _sbClient
+      .from('golanka_sync')
+      .upsert({
+        id: room,
+        payload: copy,
+        updated_at: now,
+        updated_by: DEVICE_ID
+      }, { onConflict: 'id' });
+    if (!error) {
+      _lastRemoteTs = now;
+      if (window.SyncStatus !== 'connected') setSyncStatus('connected');
+    }
+  } catch (e) {
+    setSyncStatus('offline');
+  }
 }
 
 /* ============ AUTH & SESSION HELPERS ============ */

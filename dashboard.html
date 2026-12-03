@@ -92,7 +92,7 @@
             <div class="text-xs font-bold text-emerald-300 uppercase tracking-wider">Fleet &amp; Route Status</div>
             <div class="font-display font-bold text-lg sm:text-xl mt-0.5">GoLanka Travels — Islandwide Operations</div>
           </div>
-          <a href="daily-log.html" class="px-4 py-2 rounded-full bg-white text-slate-900 font-bold text-xs shadow-md hover:bg-slate-100 transition">
+          <a href="daily-log.html" class="w-full sm:w-auto text-center px-4 py-2.5 sm:py-2 rounded-full bg-white text-slate-900 font-bold text-xs shadow-md hover:bg-slate-100 transition">
             Open Daily Log →
           </a>
         </div>
@@ -105,7 +105,7 @@
         <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white">Active, Upcoming &amp; End Tour (Doc Pending)</h2>
         <p class="text-xs text-slate-500">Ended tours remain here until documents are handed over</p>
       </div>
-      <a href="reports.html?tab=tourhistory" class="soft-pill px-4 py-2 text-xs font-bold text-blue-600 hover:bg-blue-50 transition">
+      <a id="dash-history-link" href="reports.html?tab=tourhistory" class="hidden soft-pill px-4 py-2 text-xs font-bold text-blue-600 hover:bg-blue-50 transition">
         View All Tour History →
       </a>
     </section>
@@ -162,6 +162,7 @@
 
       if (isAdmin) {
         document.getElementById('admin-create-btn-wrap').classList.remove('hidden');
+        document.getElementById('dash-history-link')?.classList.remove('hidden');
         document.getElementById('welcome-title').textContent = `${greetingPrefix()}, Admin.`;
         document.getElementById('welcome-sub').textContent = 'Here’s your tour summary for today.';
       } else {
@@ -379,7 +380,7 @@
               </div>
             </div>
 
-            <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+            <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-4">
               <div class="space-y-2 text-xs text-slate-600 dark:text-slate-300">
                 <div class="flex justify-between"><span class="text-slate-400">Guide</span><span class="font-bold">${t.assignedGuide}</span></div>
                 <div class="flex justify-between"><span class="text-slate-400">Cash in Hand</span><span class="font-mono-num font-bold ${lowCash ? 'text-rose-500' : 'text-emerald-600'}">${fmtRs(agg.adjustedBalance)}</span></div>
@@ -393,12 +394,13 @@
               </div>
 
               <div class="flex flex-wrap gap-2">
-                ${t.status === 'upcoming' ? `<button onclick="openGetStartedModal('${t.id}')" class="flex-1 py-2.5 px-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition">▶ Get Started</button>` : ''}
-                ${(t.status === 'active' || t.status === 'ended') ? `<a href="daily-log.html?tour=${encodeURIComponent(t.id)}" class="flex-1 text-center py-2.5 px-3 rounded-2xl bg-slate-900 dark:bg-slate-800 text-white font-bold text-xs transition">📋 Daily Log</a>` : ''}
-                ${canEndToday ? `<button onclick="openEndTourModal('${t.id}')" class="py-2.5 px-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">🏁 End</button>` : ''}
-                ${(t.status === 'ended' && !t.docHandoverDate && isAdmin) ? `<button onclick="markDocHanded('${t.id}')" class="py-2.5 px-3 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition">📄 Doc Handover</button>` : ''}
-                ${lowCash && !isAdmin ? `<button onclick="openRequestCashModal('${t.id}')" class="py-2.5 px-3 rounded-2xl bg-rose-50 text-rose-600 font-bold text-xs">💸 Cash</button>` : ''}
-                ${isAdmin ? `<button onclick="openAdminTourModal('${t.id}')" class="py-2.5 px-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold transition">⚙️</button>` : ''}
+                ${t.status === 'upcoming' ? `<button onclick="openGetStartedModal('${t.id}')" class="flex-1 min-h-[42px] py-2.5 px-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition flex items-center justify-center">▶ Get Started</button>` : ''}
+                ${(t.status === 'active' || t.status === 'ended') ? `<a href="daily-log.html?tour=${encodeURIComponent(t.id)}" class="flex-1 min-h-[42px] text-center py-2.5 px-3 rounded-2xl bg-slate-900 dark:bg-slate-800 text-white font-bold text-xs transition flex items-center justify-center">📋 Daily Log</a>` : ''}
+                ${canEndToday ? `<button onclick="openEndTourModal('${t.id}')" class="min-h-[42px] py-2.5 px-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition flex items-center justify-center">🏁 End</button>` : ''}
+                ${isAdmin && (t.status === 'active' || t.status === 'upcoming') ? `<button onclick="adminAddCash('${t.id}')" class="min-h-[42px] py-2.5 px-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 font-bold text-xs transition flex items-center justify-center">💵 Add Cash</button>` : ''}
+                ${(t.status === 'ended' && !t.docHandoverDate && isAdmin) ? `<button onclick="markDocHanded('${t.id}')" class="min-h-[42px] py-2.5 px-3.5 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition flex items-center justify-center">📄 Doc Handover</button>` : ''}
+                ${lowCash && !isAdmin ? `<button onclick="openRequestCashModal('${t.id}')" class="min-h-[42px] py-2.5 px-3.5 rounded-2xl bg-rose-50 text-rose-600 font-bold text-xs flex items-center justify-center">💸 Cash</button>` : ''}
+                ${isAdmin ? `<button onclick="openAdminTourModal('${t.id}')" class="min-h-[42px] py-2.5 px-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold transition flex items-center justify-center">⚙️</button>` : ''}
               </div>
             </div>
           </article>`;
@@ -412,8 +414,8 @@
       const guides = state.settings.driverNames || [];
 
       box.innerHTML = `
-        <div class="lg:col-span-2 soft-card p-6 space-y-4">
-          <div class="flex items-center justify-between">
+        <div class="lg:col-span-2 soft-card p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Guide Cancel Rate</h3>
               <p class="text-xs text-slate-500">Started tours in ${todayStr().slice(0, 4)}</p>
@@ -637,7 +639,50 @@
       `);
     }
 
-    function adminAddCash(id) { const amt = Number(prompt('Cash handed to guide (Rs.):', '5000')); if (!amt) return; const t = window.AppState.tours.find(x => x.id === id); t.guideAdvance = (Number(t.guideAdvance)||0)+amt; t.advanceLog = t.advanceLog||[]; t.advanceLog.push({date:todayStr(),amount:amt,note:'Admin Add Cash'}); saveState(); closeModal(); renderDashboard(); }
+    function adminAddCash(id) {
+      const t = window.AppState.tours.find(x => x.id === id);
+      if (!t) return;
+      openModal(`💵 Add Cash — ${t.id}`, `
+        <form onsubmit="submitAdminAddCash(event, '${t.id}')" class="space-y-4 text-sm">
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-xs flex justify-between">
+            <span class="text-slate-500">Guide: <b>${t.assignedGuide}</b></span>
+            <span class="font-mono-num font-bold text-emerald-600">Given: ${fmtRs(t.guideAdvance || 0)}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Amount (Rs.)</label>
+              <input id="ac-amt" type="number" inputmode="numeric" required min="1" value="5000" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Date</label>
+              <input id="ac-date" type="date" required value="${todayStr()}" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" />
+            </div>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Purpose / Note</label>
+            <input id="ac-note" required value="Petty Cash / Tour Advance" placeholder="e.g. Fuel, Guide expenses, Company expenses" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" />
+          </div>
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold">✓ Add Cash to Driver</button>
+        </form>
+      `);
+    }
+
+    function submitAdminAddCash(e, id) {
+      e.preventDefault();
+      const amt = Number(document.getElementById('ac-amt').value) || 0;
+      if (amt <= 0) return;
+      const date = document.getElementById('ac-date').value || todayStr();
+      const note = document.getElementById('ac-note').value.trim() || 'Admin Add Cash';
+      const t = window.AppState.tours.find(x => x.id === id);
+      if (!t) return;
+      t.guideAdvance = (Number(t.guideAdvance) || 0) + amt;
+      t.advanceLog = t.advanceLog || [];
+      t.advanceLog.push({ date, amount: amt, note });
+      saveState();
+      closeModal();
+      renderDashboard();
+      showToast(`Added ${fmtRs(amt)} to ${t.id}!`, 'success');
+    }
     function adminTogglePaid(id) { const t = window.AppState.tours.find(x => x.id === id); t.paymentReceived = !t.paymentReceived; t.paymentReceivedDate = t.paymentReceived ? todayStr() : ''; saveState(); closeModal(); renderDashboard(); }
     function adminReassign(id) { const t = window.AppState.tours.find(x => x.id === id); t.assignedGuide = document.getElementById('adm-reassign').value; saveState(); closeModal(); renderDashboard(); }
     function adminReopen(id) { window.AppState.tours.find(x => x.id === id).status = 'active'; saveState(); closeModal(); renderDashboard(); }

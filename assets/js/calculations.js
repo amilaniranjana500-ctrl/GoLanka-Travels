@@ -19,10 +19,13 @@ function fmtNum(val) {
 function dateRangeDays(startStr, endStr) {
   if (!startStr || !endStr) return [];
   const res = [];
-  let cur = new Date(startStr + 'T00:00:00');
+  const cur = new Date(startStr + 'T00:00:00');
   const end = new Date(endStr + 'T00:00:00');
   while (cur <= end) {
-    res.push(cur.toISOString().slice(0, 10));
+    const y = cur.getFullYear();
+    const m = String(cur.getMonth() + 1).padStart(2, '0');
+    const day = String(cur.getDate()).padStart(2, '0');
+    res.push(`${y}-${m}-${day}`);
     cur.setDate(cur.getDate() + 1);
   }
   return res;

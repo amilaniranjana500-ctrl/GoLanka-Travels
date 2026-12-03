@@ -108,8 +108,8 @@ function renderNavbar(activePage) {
           <div class="min-w-0">
             <div class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-tight truncate">${companyName}</div>
             <div class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-              <span id="nav-sync-dot" class="w-1.5 h-1.5 rounded-full shrink-0 ${window.SyncStatus === 'connected' ? 'bg-emerald-500' : 'bg-amber-400'}"></span>
-              <span id="nav-sync-text" class="truncate">${window.SyncStatus === 'connected' ? 'Cloud Synced' : 'Local Mode'}</span>
+              <span id="nav-sync-dot" class="w-1.5 h-1.5 rounded-full shrink-0 ${window.SyncStatus === 'connected' ? 'bg-emerald-500' : (window.SyncStatus === 'connecting' ? 'bg-amber-400 animate-pulse' : 'bg-slate-400')}"></span>
+              <span id="nav-sync-text" class="truncate">${window.SyncStatus === 'connected' ? 'Live Synced' : (window.SyncStatus === 'connecting' ? 'Connecting...' : (window.SyncStatus === 'offline' ? 'Offline' : 'Local Mode'))}</span>
             </div>
           </div>
         </a>
@@ -266,7 +266,7 @@ function checkHousekeepingReminders() {
 document.addEventListener('DOMContentLoaded', () => {
   applyTheme();
   initIdleAutoLogout();
-  if (typeof initCloudSync === 'function') initCloudSync();
+  if (typeof initRealtimeSync === 'function') initRealtimeSync();
   setTimeout(checkHousekeepingReminders, 800);
 });
 
@@ -274,7 +274,8 @@ window.addEventListener('golanka-sync-update', () => {
   const dot = document.getElementById('nav-sync-dot');
   const txt = document.getElementById('nav-sync-text');
   if (dot && txt) {
-    dot.className = `w-1.5 h-1.5 rounded-full ${window.SyncStatus === 'connected' ? 'bg-emerald-500' : 'bg-amber-400'}`;
-    txt.textContent = window.SyncStatus === 'connected' ? 'Cloud Synced' : (window.SyncStatus === 'connecting' ? 'Syncing...' : 'Local Mode');
+    const st = window.SyncStatus;
+    dot.className = `w-1.5 h-1.5 rounded-full shrink-0 ${st === 'connected' ? 'bg-emerald-500' : (st === 'connecting' ? 'bg-amber-400 animate-pulse' : (st === 'offline' ? 'bg-rose-500' : 'bg-slate-400'))}`;
+    txt.textContent = st === 'connected' ? 'Live Synced' : (st === 'connecting' ? 'Connecting...' : (st === 'offline' ? 'Offline' : 'Local Mode'));
   }
 });

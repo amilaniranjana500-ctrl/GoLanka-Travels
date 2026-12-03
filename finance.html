@@ -23,6 +23,7 @@
     <!-- Finance Sub-Navigation -->
     <div class="soft-pill p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full animate-fade-up stagger-1">
       <button onclick="setFinTab('approvals')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="approvals">⏳ Approvals <span id="fin-pend-cnt" class="ml-1 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px]">0</span></button>
+      <button onclick="setFinTab('pettycash')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="pettycash">💵 Petty Cash</button>
       <button onclick="setFinTab('income')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="income">💰 Income</button>
       <button onclick="setFinTab('driver')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="driver">🧑‍✈️ Guide Expenses</button>
       <button onclick="setFinTab('vehicle')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="vehicle">🚐 Vehicle Expenses</button>
@@ -96,6 +97,58 @@
             return `<div class="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-xs"><div><span class="font-bold text-amber-600">[Cash Request]</span> <b>${r.guideName} (${r.tourId})</b> — <b class="font-mono-num">${fmtRs(r.amount)}</b><div class="text-slate-400">${r.reason}</div></div><div class="flex gap-2"><button onclick="handleCashReq('${r.id}',true)" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-white font-bold">Approve</button><button onclick="handleCashReq('${r.id}',false)" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white font-bold">Reject</button></div></div>`;
           }).join('')}
         </div>`;
+      }
+
+      else if (activeTab === 'pettycash') {
+        const tours = state.tours
+          .filter(t => t.status !== 'cancelled')
+          .sort((a, b) => (a.status === 'active' ? 0 : 1) - (b.status === 'active' ? 0 : 1) || (b.startDate || '').localeCompare(a.startDate || ''));
+
+        box.innerHTML = `
+          <div class="space-y-4">
+            <div class="soft-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="font-display font-bold text-lg">💵 Driver Petty Cash &amp; Advances</h2>
+                <p class="text-xs text-slate-500">Give cash to drivers for tour/company expenses and track balances</p>
+              </div>
+              <button onclick="openGiveCashModal()" class="w-full sm:w-auto px-4 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm">+ Give Cash to Driver</button>
+            </div>
+
+            ${tours.map(t => {
+              const agg = tourAggregates(t, state.settings);
+              const logs = (t.advanceLog || []).slice().reverse();
+              return `
+                <details ${t.status === 'active' ? 'open' : ''} class="soft-card p-4 sm:p-5 group">
+                  <summary class="flex flex-wrap items-center justify-between gap-3 cursor-pointer list-none">
+                    <div>
+                      <div class="font-display font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">${t.id} <span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${t.status}</span></div>
+                      <div class="text-xs text-slate-400">Guide: ${t.assignedGuide} • ${t.startDate} → ${t.endDate}</div>
+                    </div>
+                    <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800">
+                      <div class="flex items-center gap-4 text-xs font-mono-num">
+                        <div><span class="text-slate-400">Given:</span> <b class="text-blue-600">${fmtRs(t.guideAdvance || 0)}</b></div>
+                        <div><span class="text-slate-400">In Hand:</span> <b class="${agg.adjustedBalance < 0 ? 'text-rose-500' : 'text-emerald-600'}">${fmtRs(agg.adjustedBalance)}</b></div>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <button type="button" onclick="event.preventDefault();openGiveCashModal('${t.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">+ Add Cash</button>
+                        <span class="text-slate-400 text-xs transition-transform group-open:rotate-180">▾</span>
+                      </div>
+                    </div>
+                  </summary>
+                  <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2 text-xs">
+                    ${logs.map(l => `
+                      <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
+                        <div>
+                          <span class="font-mono-num font-bold">${l.date || '—'}</span>
+                          <span class="mx-1.5 text-slate-300">•</span>
+                          <span class="text-slate-600 dark:text-slate-300">${l.note || 'Cash Advance'}</span>
+                        </div>
+                        <span class="font-mono-num font-bold text-emerald-600">+${fmtRs(l.amount)}</span>
+                      </div>`).join('') || '<div class="text-slate-400 text-center py-2">No cash handed over yet.</div>'}
+                  </div>
+                </details>`;
+            }).join('') || '<div class="soft-card p-8 text-center text-sm text-slate-500">No tours found.</div>'}
+          </div>`;
       }
 
       else if (activeTab === 'income') {
@@ -388,6 +441,51 @@
       const req = window.AppState.cashRequests.find(r=>r.id===reqId); req.status = ok?'approved':'rejected';
       if(ok){ const t = window.AppState.tours.find(x=>x.id===req.tourId); if(t){ t.guideAdvance=(Number(t.guideAdvance)||0)+Number(req.amount); t.advanceLog=t.advanceLog||[]; t.advanceLog.push({date:todayStr(),amount:Number(req.amount),note:'Cash req: '+req.reason}); } }
       saveState(); renderFin();
+    }
+
+    function openGiveCashModal(preTourId = '') {
+      const tours = window.AppState.tours.filter(t => t.status !== 'cancelled');
+      const opts = tours.map(t => `<option value="${t.id}" ${t.id === preTourId ? 'selected' : ''}>${t.id} (${t.assignedGuide})</option>`).join('');
+      openModal('💵 Give Cash / Petty Cash', `
+        <form onsubmit="submitGiveCash(event)" class="space-y-4 text-sm">
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Tour</label>
+            <select id="gc-tour" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 font-bold">${opts}</select>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Amount (Rs.)</label>
+              <input id="gc-amt" type="number" inputmode="numeric" required min="1" value="5000" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Date</label>
+              <input id="gc-date" type="date" required value="${todayStr()}" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" />
+            </div>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Note / Purpose</label>
+            <input id="gc-note" required value="Petty Cash / Tour Advance" placeholder="e.g. Fuel, Driver expenses, Company expenses" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" />
+          </div>
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold">✓ Save Cash Handover</button>
+        </form>
+      `);
+    }
+
+    function submitGiveCash(e) {
+      e.preventDefault();
+      const id = document.getElementById('gc-tour').value;
+      const amt = Number(document.getElementById('gc-amt').value) || 0;
+      const date = document.getElementById('gc-date').value || todayStr();
+      const note = document.getElementById('gc-note').value.trim() || 'Petty Cash';
+      const t = window.AppState.tours.find(x => x.id === id);
+      if (!t || amt <= 0) return;
+      t.guideAdvance = (Number(t.guideAdvance) || 0) + amt;
+      t.advanceLog = t.advanceLog || [];
+      t.advanceLog.push({ date, amount: amt, note });
+      saveState();
+      closeModal();
+      renderFin();
+      showToast(`Added ${fmtRs(amt)} to ${t.id}!`, 'success');
     }
 
     function openAddVehicleCostModal() {

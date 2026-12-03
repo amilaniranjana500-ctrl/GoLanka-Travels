@@ -11,28 +11,45 @@
 <body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
   <div id="app-navbar"></div>
 
-  <main class="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-5 sm:space-y-6">
-    <!-- Top Tour & Date Bar -->
-    <section class="soft-card p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 animate-fade-up">
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full md:w-auto">
-        <div class="min-w-0">
-          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Select Tour</label>
-          <select id="dl-tour-select" onchange="onTourChange()" class="w-full mt-1 px-3.5 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-sm font-bold"></select>
-        </div>
-        <div class="min-w-0">
-          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Tour Date</label>
-          <select id="dl-date-select" onchange="onDateChange()" class="w-full mt-1 px-3.5 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-sm font-mono-num font-bold"></select>
-        </div>
-      </div>
-
-      <div id="dl-status-badges" class="flex flex-wrap items-center gap-2"></div>
-    </section>
-
+  <main class="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-7">
     <!-- Main Grid -->
-    <div id="dl-content" class="grid lg:grid-cols-12 gap-6 animate-fade-up stagger-1">
-      <!-- Left Column: All Days Table (when ALL) OR Day Telemetry, Expenses & Income -->
-      <div id="all-days-summary" class="hidden lg:col-span-8 space-y-5"></div>
-      <div id="day-editor-col" class="lg:col-span-8 space-y-6">
+    <div id="dl-content" class="grid lg:grid-cols-12 gap-5 sm:gap-6 items-start animate-fade-up">
+      <!-- Top Tour & Date Bar (Left 8 cols on desktop, 1st on mobile) -->
+      <section class="lg:col-span-8 lg:col-start-1 lg:row-start-1 order-1 soft-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+          <div class="min-w-0">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Select Tour</label>
+            <select id="dl-tour-select" onchange="onTourChange()" class="w-full mt-1 px-3.5 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-sm font-bold"></select>
+          </div>
+          <div class="min-w-0">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Tour Date</label>
+            <select id="dl-date-select" onchange="onDateChange()" class="w-full mt-1 px-3.5 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-sm font-mono-num font-bold"></select>
+          </div>
+        </div>
+
+        <div id="dl-status-badges" class="flex flex-wrap items-center gap-2 shrink-0"></div>
+      </section>
+
+      <!-- Right Column on Desktop: Live Day / All Days Summary Card (2nd on mobile) -->
+      <aside class="lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-2 order-2 lg:order-none space-y-6">
+        <div class="rounded-3xl bg-slate-900 text-white p-5 sm:p-6 shadow-xl space-y-5 lg:sticky lg:top-24">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="summary-card-title" class="font-display font-bold text-base sm:text-lg whitespace-nowrap">📊 Live Day Summary</h3>
+            <span id="sal-eligible-badge" class="px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0"></span>
+          </div>
+
+          <div id="day-breakdown" class="space-y-2.5 text-sm"></div>
+
+          <div class="pt-4 border-t border-white/10">
+            <div id="summary-total-label" class="text-xs text-slate-400 uppercase font-semibold">Day Salary Total</div>
+            <div id="day-salary-total" class="font-mono-num text-3xl font-extrabold text-emerald-400 mt-1">Rs. 0</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Left Column on Desktop: All Days Table (when ALL) OR Day Telemetry, Expenses & Income -->
+      <div id="all-days-summary" class="hidden lg:col-span-8 lg:col-start-1 lg:row-start-2 order-3 space-y-5"></div>
+      <div id="day-editor-col" class="lg:col-span-8 lg:col-start-1 lg:row-start-2 order-3 space-y-6">
 
         <!-- Audit Day Banner -->
         <div id="audit-banner" class="hidden rounded-3xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 p-5 space-y-3">
@@ -163,24 +180,6 @@
             </div>
           </div>
         </section>
-      </div>
-
-      <!-- Right Column: Live Day / All Days Summary Card -->
-      <aside class="lg:col-span-4 space-y-6">
-        <div class="rounded-3xl bg-slate-900 text-white p-5 sm:p-6 shadow-xl space-y-5 lg:sticky lg:top-24">
-          <div class="flex items-center justify-between gap-2">
-            <h3 id="summary-card-title" class="font-display font-bold text-lg">📊 Live Day Summary</h3>
-            <span id="sal-eligible-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold"></span>
-          </div>
-
-          <div id="day-breakdown" class="space-y-2.5 text-sm"></div>
-
-          <div class="pt-4 border-t border-white/10">
-            <div id="summary-total-label" class="text-xs text-slate-400 uppercase font-semibold">Day Salary Total</div>
-            <div id="day-salary-total" class="font-mono-num text-3xl font-extrabold text-emerald-400 mt-1">Rs. 0</div>
-          </div>
-        </div>
-      </aside>
     </div>
   </main>
 
@@ -243,7 +242,14 @@
     function initSelectors() {
       const state = window.AppState;
       const isAdmin = auth.role === 'admin';
-      const tours = state.tours.filter(t => (isAdmin || t.assignedGuide === auth.driverName) && t.status !== 'cancelled' && t.status !== 'upcoming');
+      const tours = state.tours
+        .filter(t => (isAdmin || t.assignedGuide === auth.driverName) && t.status !== 'cancelled' && t.status !== 'upcoming')
+        .sort((a, b) => {
+          const aAct = a.status === 'active' ? 0 : 1;
+          const bAct = b.status === 'active' ? 0 : 1;
+          if (aAct !== bAct) return aAct - bAct;
+          return (b.startDate || '').localeCompare(a.startDate || '');
+        });
 
       const tourSel = document.getElementById('dl-tour-select');
       if (tours.length === 0) {
@@ -263,15 +269,24 @@
       onTourChange();
     }
 
+    function tourDatesForLog(tour) {
+      const today = todayStr();
+      const end = (tour.status === 'active' && today > (tour.endDate || '')) ? today : tour.endDate;
+      return dateRangeDays(tour.startDate, end);
+    }
+
     function onTourChange() {
       const id = document.getElementById('dl-tour-select').value;
       currentTour = window.AppState.tours.find(t => t.id === id);
-      const dates = dateRangeDays(currentTour.startDate, currentTour.endDate);
+      const dates = tourDatesForLog(currentTour);
       const dateSel = document.getElementById('dl-date-select');
       dateSel.innerHTML = `<option value="ALL">📊 All Days Summary (${dates.length} days)</option>` +
         dates.map(d => `<option value="${d}">${d}${d === todayStr() ? ' (Today)' : ''}</option>`).join('');
-      if (dates.includes(todayStr())) dateSel.value = todayStr();
-      else if (dates.length > 0) dateSel.value = 'ALL';
+      if (currentTour.status === 'active' && dates.includes(todayStr())) {
+        dateSel.value = todayStr();
+      } else {
+        dateSel.value = 'ALL';
+      }
       onDateChange();
     }
 
@@ -297,7 +312,7 @@
       const box = document.getElementById('all-days-summary');
       const state = window.AppState;
       const agg = tourAggregates(currentTour, state.settings);
-      const dates = dateRangeDays(currentTour.startDate, currentTour.endDate);
+      const dates = tourDatesForLog(currentTour);
 
       let totalSouvenir = 0, totalNetComm = 0, totalDailyRate = 0, totalVideo = 0;
       for (const d of Object.values(currentTour.days || {})) {
@@ -320,8 +335,9 @@
       document.getElementById('summary-card-title').textContent = '📊 All Days Summary';
       const badge = document.getElementById('sal-eligible-badge');
       badge.textContent = `${dates.length} Days • ${fmtNum(agg.km)} km`;
-      badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300';
+      badge.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-emerald-500/20 text-emerald-300 whitespace-nowrap shrink-0';
 
+      const isAdmin = auth.role === 'admin';
       document.getElementById('day-breakdown').innerHTML = `
         <div class="flex justify-between text-slate-300"><span>Approved Income</span><span class="font-mono-num">${fmtRs(agg.totalIncome)}</span></div>
         <div class="flex justify-between text-slate-300"><span>Souvenir Deduction</span><span class="font-mono-num text-rose-400">-${fmtRs(totalSouvenir)}</span></div>
@@ -332,9 +348,21 @@
         <div class="flex justify-between text-slate-300"><span>Video Bonus</span><span class="font-mono-num">${fmtRs(totalVideo)}</span></div>
         <div class="flex justify-between text-slate-300 pt-2 border-t border-white/10"><span>Total Expenses</span><span class="font-mono-num text-rose-400">${fmtRs(agg.totalExpenses)}</span></div>
         <div class="flex justify-between text-slate-300"><span>Cash in Hand</span><span class="font-mono-num text-sky-300">${fmtRs(agg.adjustedBalance)}</span></div>
+        ${isAdmin ? `
+          <div class="flex justify-between text-slate-300 pt-2 border-t border-white/10"><span>Guide Salary Total</span><span class="font-mono-num text-emerald-300">${fmtRs(agg.totalSalary)}</span></div>
+          <div class="flex justify-between text-slate-300"><span>Wastage (Tyres + Ins)</span><span class="font-mono-num text-rose-400">-${fmtRs(agg.wastage)}</span></div>
+        ` : ''}
       `;
-      document.getElementById('summary-total-label').textContent = 'Tour Guide Salary Total';
-      document.getElementById('day-salary-total').textContent = fmtRs(agg.totalSalary);
+      const totalEl = document.getElementById('day-salary-total');
+      if (isAdmin) {
+        document.getElementById('summary-total-label').textContent = 'Est. Tour Profit (After Wastage)';
+        totalEl.textContent = fmtRs(agg.afterWastage);
+        totalEl.className = `font-mono-num text-3xl font-extrabold mt-1 ${agg.afterWastage >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      } else {
+        document.getElementById('summary-total-label').textContent = 'Tour Guide Salary Total';
+        totalEl.textContent = fmtRs(agg.totalSalary);
+        totalEl.className = 'font-mono-num text-3xl font-extrabold text-emerald-400 mt-1';
+      }
 
       // Clean Day-by-Day Table on the left
       box.innerHTML = `
@@ -349,22 +377,36 @@
                 <tr>
                   <th class="py-2.5 pr-3">Date</th>
                   <th class="py-2.5 pr-3">Location</th>
-                  <th class="py-2.5 pr-3 text-right">Odometer</th>
+                  <th class="py-2.5 pr-3 text-right">KM Run</th>
                   <th class="py-2.5 pr-3 text-right">Expenses</th>
                   <th class="py-2.5 pr-3 text-right">Income</th>
                   <th class="py-2.5 text-right">Day Salary</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
-                ${dates.map(dt => {
+                ${dates.map((dt, i) => {
                   const d = currentTour.days?.[dt];
                   const tot = dayTotals(currentTour, d);
                   const sal = daySalary(currentTour, d, state.settings);
+                  let kmCell = '—';
+                  if (d?.odometer) {
+                    const odo = Number(d.odometer);
+                    let nextOdo = null;
+                    for (let j = i + 1; j < dates.length; j++) {
+                      const nd = currentTour.days?.[dates[j]];
+                      if (nd?.odometer) { nextOdo = Number(nd.odometer); break; }
+                    }
+                    if (nextOdo !== null) {
+                      kmCell = `${fmtNum(Math.max(0, nextOdo - odo))} km`;
+                    } else if (currentTour.endKm && Number(currentTour.endKm) >= odo) {
+                      kmCell = `${fmtNum(Number(currentTour.endKm) - odo)} km`;
+                    }
+                  }
                   return `
                     <tr onclick="jumpToDate('${dt}')" class="hover:bg-blue-50/70 dark:hover:bg-slate-800/60 cursor-pointer transition">
                       <td class="py-3 pr-3 font-mono-num font-bold text-blue-600">${dt}</td>
                       <td class="py-3 pr-3">${d?.location || '<span class="text-slate-400">—</span>'}</td>
-                      <td class="py-3 pr-3 text-right font-mono-num">${d?.odometer ? fmtNum(d.odometer)+' km' : '—'}</td>
+                      <td class="py-3 pr-3 text-right font-mono-num font-semibold">${kmCell}</td>
                       <td class="py-3 pr-3 text-right font-mono-num text-rose-500">${fmtRs(tot.totalExpenses)}</td>
                       <td class="py-3 pr-3 text-right font-mono-num text-emerald-600">${fmtRs(tot.totalIncome)}</td>
                       <td class="py-3 text-right font-mono-num font-bold">${fmtRs(sal.total)}</td>
@@ -642,6 +684,7 @@
     function renderDaySummary(day) {
       document.getElementById('summary-card-title').textContent = '📊 Live Day Summary';
       document.getElementById('summary-total-label').textContent = 'Day Salary Total';
+      document.getElementById('day-salary-total').className = 'font-mono-num text-3xl font-extrabold text-emerald-400 mt-1';
       const ds = daySalary(currentTour, day, window.AppState.settings);
       const dt = ds.totals;
       const badge = document.getElementById('sal-eligible-badge');

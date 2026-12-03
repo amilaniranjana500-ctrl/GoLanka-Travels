@@ -14,7 +14,7 @@
   <main class="max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-7 space-y-4 sm:space-y-6">
     <div class="animate-fade-up">
       <h1 class="font-display text-2xl sm:text-3xl font-extrabold">Settings</h1>
-      <p class="text-xs sm:text-sm text-slate-500">System preferences, fleet rules, categories, security &amp; cloud sync</p>
+      <p class="text-xs sm:text-sm text-slate-500">System preferences, fleet rules, categories, security &amp; backups</p>
     </div>
 
     <!-- 8-Tab Admin Strip -->
@@ -25,7 +25,7 @@
       <button onclick="setTab('locations')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="locations">📍 Locations</button>
       <button onclick="setTab('categories')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="categories">📋 Categories</button>
       <button onclick="setTab('security')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="security">🔒 Security</button>
-      <button onclick="setTab('backup')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="backup">☁️ Backup &amp; Sync</button>
+      <button onclick="setTab('backup')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="backup">⚡ Sync &amp; Backup</button>
       <button onclick="setTab('closed')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="closed">📁 Closed Tours</button>
     </div>
 
@@ -194,16 +194,42 @@
       }
 
       else if (activeTab === 'backup') {
+        const sqlSetup = `create table if not exists public.golanka_sync (\n  id text primary key,\n  payload jsonb not null,\n  updated_at bigint not null,\n  updated_by text\n);\n\ngrant all on table public.golanka_sync to anon, authenticated;\n\nalter table public.golanka_sync enable row level security;\n\ndrop policy if exists "Allow public read write" on public.golanka_sync;\ncreate policy "Allow public read write" on public.golanka_sync\n  for all using (true) with check (true);\n\nalter publication supabase_realtime add table public.golanka_sync;`;
         box.innerHTML = `
-          <div class="soft-card p-6 space-y-5 text-sm">
-            <h2 class="font-display font-bold text-lg">☁️ Cloud Sync &amp; JSON Backup</h2>
+          <div class="soft-card p-4 sm:p-6 space-y-5 text-sm">
+            <h2 class="font-display font-bold text-lg">⚡ Supabase Real-Time Sync &amp; Backup</h2>
             <div class="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
-              <div><div class="font-bold">Firebase Firestore Sync</div><div class="text-xs text-slate-500">Status: <b>${window.SyncStatus}</b></div></div>
-              <input type="checkbox" ${s.syncEnabled?'checked':''} onchange="sBool('syncEnabled',this.checked);initCloudSync();" class="w-5 h-5 accent-blue-600" />
+              <div>
+                <div class="font-bold">Real-Time API Sync</div>
+                <div class="text-xs text-slate-500">Status: <b id="set-sync-status">${window.SyncStatus}</b>${window.SyncError ? ` <span class="text-rose-500">(${window.SyncError})</span>` : ''}</div>
+              </div>
+              <input type="checkbox" ${s.syncEnabled?'checked':''} onchange="sBool('syncEnabled',this.checked);initRealtimeSync();" class="w-5 h-5 accent-emerald-500" />
             </div>
-            <div><label class="text-xs font-semibold text-slate-500">Sync Code</label><input value="${s.syncCode}" onchange="sStr('syncCode',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
-            <div><label class="text-xs font-semibold text-slate-500">Firebase Config JSON</label><textarea rows="4" onchange="sStr('firebaseConfig',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num text-xs dark:bg-slate-800 dark:border-slate-700">${s.firebaseConfig||''}</textarea></div>
-            <div class="flex flex-wrap gap-3 pt-2">
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Supabase Project URL</label>
+                <input value="${s.supabaseUrl||''}" placeholder="https://xxxx.supabase.co" onchange="sStr('supabaseUrl',this.value)" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num text-xs dark:bg-slate-800 dark:border-slate-700" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Sync Room ID</label>
+                <input value="${s.syncRoom||'golanka-tours'}" placeholder="golanka-tours" onchange="sStr('syncRoom',this.value)" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num text-xs dark:bg-slate-800 dark:border-slate-700" />
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Supabase Anon Key</label>
+              <input value="${s.supabaseKey||''}" placeholder="eyJhbGciOi..." onchange="sStr('supabaseKey',this.value)" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num text-xs dark:bg-slate-800 dark:border-slate-700" />
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="initRealtimeSync().then(()=>pushRealtimeSync()).then(()=>showToast('Synced!','success'))" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">🔄 Connect &amp; Sync Now</button>
+            </div>
+
+            <details class="rounded-2xl bg-slate-50 dark:bg-slate-800/50 p-4 text-xs">
+              <summary class="font-bold cursor-pointer">📋 1-Time Supabase SQL Setup (Tap to view)</summary>
+              <p class="text-slate-500 mt-2 mb-2">Paste this in your Supabase Dashboard → <b>SQL Editor</b> → Run once:</p>
+              <pre class="p-3 rounded-xl bg-slate-900 text-emerald-300 overflow-x-auto text-[11px] font-mono-num">${sqlSetup}</pre>
+            </details>
+
+            <div class="flex flex-wrap gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
               <button onclick="exportBackup()" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">⬇ Export JSON Backup</button>
               <button onclick="document.getElementById('adm-imp').click()" class="px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">📤 Import JSON Backup</button>
               <input id="adm-imp" type="file" accept=".json" class="hidden" onchange="importBackup(this)" />
@@ -283,6 +309,11 @@
       showToast(`History restored (${window.AppState.tours.length} tours)!`, 'success');
     }
     function resetDemo() { if(!confirm('Replace current data with Sri Lanka demo tours?')) return; seedDemoData(); renderSettings(); showToast('Demo data loaded!', 'info'); }
+
+    window.addEventListener('golanka-sync-update', () => {
+      const el = document.getElementById('set-sync-status');
+      if (el) el.textContent = window.SyncStatus;
+    });
 
     document.addEventListener('DOMContentLoaded', () => {
       auth = requireAuth(['admin', 'guide']);
