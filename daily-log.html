@@ -95,7 +95,8 @@
               <label class="text-xs font-semibold text-slate-500">Current Location / Stop</label>
               <div class="flex gap-2 mt-1">
                 <input id="dl-location" placeholder="e.g. Ella, Sri Lanka" class="flex-1 min-w-0 px-3.5 py-2.5 min-h-[44px] rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-sm" />
-                <button onclick="estimateRouteKm()" title="Estimate KM via OSRM" class="px-3 py-2.5 min-h-[44px] shrink-0 whitespace-nowrap rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold">🗺️ Est. KM</button>
+                <button type="button" onclick="openAccommodationModal(document.getElementById('dl-location').value)" title="Driver Accommodation Contacts" class="px-3 py-2.5 min-h-[44px] shrink-0 whitespace-nowrap rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 hover:bg-blue-100 text-xs font-bold">🛏️ Stay</button>
+                <button type="button" onclick="estimateRouteKm()" title="Estimate KM via OSRM" class="px-3 py-2.5 min-h-[44px] shrink-0 whitespace-nowrap rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold">🗺️ KM</button>
               </div>
             </div>
             <div>
@@ -191,6 +192,7 @@
 
   <script src="assets/js/store.js"></script>
   <script src="assets/js/calculations.js"></script>
+  <script src="assets/js/accommodations.js"></script>
   <script src="assets/js/ui.js"></script>
   <script>
     let auth = null;

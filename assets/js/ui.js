@@ -284,6 +284,61 @@ function checkHousekeepingReminders() {
   }
 }
 
+/* Driver Accommodation Contacts Modal (SLTCU Directory) */
+function openAccommodationModal(prefillLocation = '') {
+  const list = window.DRIVER_ACCOMMODATIONS || [];
+  // Extract first word / city hint from e.g. "Ella, Sri Lanka" -> "Ella"
+  const hint = String(prefillLocation || '').split(',')[0].trim();
+  const initialQuery = list.some(g => g.city.toLowerCase().includes(hint.toLowerCase()) && hint.length >= 3) ? hint : '';
+
+  openModal('🚖 Driver Accommodation Contacts', `
+    <div class="space-y-3 text-sm">
+      <div class="text-[11px] text-slate-400 font-semibold">Prepared by SLTCU • Tap any number to call</div>
+      <div class="flex gap-2">
+        <input id="acc-search" type="search" value="${initialQuery.replace(/"/g, '&quot;')}" oninput="renderAccommodationList(this.value)" placeholder="Search location (e.g. Ella, Kandy, Galle)..."
+          class="flex-1 px-3.5 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-sm" />
+        <button type="button" onclick="document.getElementById('acc-search').value='';renderAccommodationList('');" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">All</button>
+      </div>
+      <div id="acc-results" class="space-y-3 max-h-[58vh] overflow-y-auto pr-1"></div>
+    </div>
+  `, 'max-w-xl');
+
+  renderAccommodationList(initialQuery);
+}
+
+function renderAccommodationList(query = '') {
+  const box = document.getElementById('acc-results');
+  if (!box) return;
+  const q = query.trim().toLowerCase();
+  const list = (window.DRIVER_ACCOMMODATIONS || []).filter(g => {
+    if (!q) return true;
+    if (g.city.toLowerCase().includes(q)) return true;
+    return g.contacts.some(c => (c.note || '').toLowerCase().includes(q) || c.phone.includes(q));
+  });
+
+  if (list.length === 0) {
+    box.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No accommodation contacts found for "${query}".</div>`;
+    return;
+  }
+
+  box.innerHTML = list.map(g => `
+    <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 p-3.5 space-y-2">
+      <div class="font-display font-extrabold text-xs uppercase tracking-wider text-blue-600 dark:text-blue-400">📍 ${g.city} (${g.contacts.length})</div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        ${g.contacts.map(c => `
+          <a href="tel:${c.phone}" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700 hover:border-emerald-400 active:scale-[0.98] transition">
+            <div class="min-w-0">
+              <div class="font-mono-num font-bold text-xs text-slate-900 dark:text-white">📞 ${c.phone}</div>
+              ${c.note ? `<div class="text-[11px] text-slate-500 truncate">${c.note}</div>` : ''}
+            </div>
+            <span class="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold shrink-0">Call</span>
+          </a>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
 /* Monthly End Report PDF (Auto-download via jsPDF with Outstanding & Pending Payment IS No.) */
 async function downloadMonthlyEndReportPdf(month) {
   const state = window.AppState;
