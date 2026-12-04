@@ -517,10 +517,11 @@
             <div><label class="text-xs font-semibold text-slate-500">Start Date</label><input id="ct-start" type="date" required value="${todayStr()}" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
             <div><label class="text-xs font-semibold text-slate-500">End Date</label><input id="ct-end" type="date" required value="${todayStr()}" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div><label class="text-xs font-semibold text-slate-500">Package</label><input id="ct-pkg" type="number" required value="150000" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
-            <div><label class="text-xs font-semibold text-slate-500">Guide Adv</label><input id="ct-gadv" type="number" required value="20000" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
-            <div><label class="text-xs font-semibold text-slate-500">Agent Comm</label><input id="ct-comm" type="number" required value="10000" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="text-xs font-semibold text-slate-500">Package (Rs.)</label><input id="ct-pkg" type="number" required value="150000" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+            <div><label class="text-xs font-semibold text-slate-500">Company Adv (Rs.)</label><input id="ct-cadv" type="number" required value="0" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+            <div><label class="text-xs font-semibold text-slate-500">Guide Adv (Rs.)</label><input id="ct-gadv" type="number" required value="20000" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+            <div><label class="text-xs font-semibold text-slate-500">Agent Comm (Rs.)</label><input id="ct-comm" type="number" required value="10000" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
           </div>
           <button type="submit" class="w-full py-3.5 rounded-2xl bg-blue-600 text-white font-bold">Create Tour</button>
         </form>
@@ -539,7 +540,7 @@
         guideAdvance: gAdv,
         advanceLog: gAdv > 0 ? [{ date: startDate, amount: gAdv, note: 'Initial tour advance' }] : [],
         agentCommission: Number(document.getElementById('ct-comm').value) || 0,
-        companyAdvance: 0, advancePaid: 0, guestExpenseAdvance: 0, deduction: 0, specialPayments: 0,
+        companyAdvance: Number(document.getElementById('ct-cadv').value) || 0, advancePaid: 0, guestExpenseAdvance: 0, deduction: 0, specialPayments: 0,
         assignedGuide: document.getElementById('ct-guide').value,
         status: 'upcoming', startKm: null, endKm: null, paymentReceived: false, settlements: [], days: {}
       });
@@ -648,8 +649,9 @@
 
     function openAdminTourModal(tourId) {
       const t = window.AppState.tours.find(x => x.id === tourId);
-      if (t.status === 'ended' && t.docHandoverDate) {
-        const pw = prompt(`Tour ${t.id} documents are handed over (Locked).\nEnter Admin Password to edit:`);
+      if (!t) return;
+      if (t.status === 'ended' || t.status === 'cancelled') {
+        const pw = prompt(`Tour ${t.id} is closed (${t.status}).\nEnter Admin Password to edit:`);
         if (pw === null) return;
         if (pw.trim() !== String(window.AppState.settings.adminPassword || '123456').trim()) {
           return showToast('Incorrect password! Edit denied.', 'error');
@@ -657,26 +659,100 @@
       }
       const agg = tourAggregates(t, window.AppState.settings);
       const guides = (window.AppState.settings.driverNames || []).map(g => `<option value="${g}" ${g === t.assignedGuide ? 'selected' : ''}>${g}</option>`).join('');
-      openModal(`Manage Tour — ${t.id}`, `
+      openModal(`Manage &amp; Edit Tour — ${t.id}`, `
         <div class="space-y-4 text-sm">
           <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 space-y-1">
             <div class="flex justify-between"><span>Receivable:</span><span class="font-mono-num font-bold">${fmtRs(agg.receivable)}</span></div>
-            <div class="flex justify-between"><span>Profit (After Wastage):</span><span class="font-mono-num font-bold text-emerald-600">${fmtRs(agg.afterWastage)}</span></div>
+            <div class="flex justify-between"><span>Profit (After Wastage):</span><span class="font-mono-num font-bold ${agg.afterWastage >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${fmtRs(agg.afterWastage)}</span></div>
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="adminAddCash('${t.id}')" class="py-2.5 rounded-xl bg-blue-50 text-blue-600 font-bold text-xs">+ Add Cash</button>
-            <button onclick="adminTogglePaid('${t.id}')" class="py-2.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold text-xs">${t.paymentReceived ? '✓ Paid' : 'Mark Paid'}</button>
-          </div>
-          <div class="flex gap-2">
-            <select id="adm-reassign" class="flex-1 px-3 py-2 rounded-xl border dark:bg-slate-800 dark:border-slate-700">${guides}</select>
-            <button onclick="adminReassign('${t.id}')" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs">Reassign</button>
-          </div>
-          <div class="flex gap-2">
-            ${t.status === 'ended' ? `<button onclick="adminReopen('${t.id}')" class="flex-1 py-2.5 rounded-xl bg-sky-500 text-white font-bold text-xs">Reopen</button>` : ''}
-            ${t.status !== 'cancelled' ? `<button onclick="adminCancel('${t.id}')" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-xs">Cancel</button>` : ''}
+
+          <form onsubmit="submitEditTour(event, '${t.id}')" class="space-y-3 pt-1">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">✏️ Edit Tour Details</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Tour ID / IS No</label>
+                <input id="ed-id" required value="${t.id}" class="w-full mt-1 px-3 py-2 rounded-xl border font-bold dark:bg-slate-800 dark:border-slate-700" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Assigned Guide</label>
+                <select id="ed-guide" class="w-full mt-1 px-3 py-2 rounded-xl border dark:bg-slate-800 dark:border-slate-700">${guides}</select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Start Date</label>
+                <input id="ed-start" type="date" required value="${t.startDate || ''}" class="w-full mt-1 px-3 py-2 rounded-xl border dark:bg-slate-800 dark:border-slate-700" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-500">End Date</label>
+                <input id="ed-end" type="date" required value="${t.endDate || ''}" class="w-full mt-1 px-3 py-2 rounded-xl border dark:bg-slate-800 dark:border-slate-700" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Package (Rs.)</label>
+                <input id="ed-pkg" type="number" required value="${Number(t.packagePrice) || 0}" class="w-full mt-1 px-2.5 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Company Adv (Rs.)</label>
+                <input id="ed-cadv" type="number" required value="${Number(t.companyAdvance) || 0}" class="w-full mt-1 px-2.5 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Guide Adv (Rs.)</label>
+                <input id="ed-gadv" type="number" required value="${Number(t.guideAdvance) || 0}" class="w-full mt-1 px-2.5 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Agent Comm (Rs.)</label>
+                <input id="ed-comm" type="number" required value="${Number(t.agentCommission) || 0}" class="w-full mt-1 px-2.5 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Start KM</label>
+                <input id="ed-skm" type="number" value="${t.startKm ?? ''}" placeholder="Optional" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-500">End KM</label>
+                <input id="ed-ekm" type="number" value="${t.endKm ?? ''}" placeholder="Optional" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
+              </div>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs">💾 Save Tour Details</button>
+          </form>
+
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="adminAddCash('${t.id}')" class="py-2.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold text-xs">+ Add Cash</button>
+              <button onclick="adminTogglePaid('${t.id}')" class="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-xs">${t.paymentReceived ? '✓ Paid' : 'Mark Paid'}</button>
+            </div>
+            <div class="flex gap-2">
+              ${t.status === 'ended' ? `<button onclick="adminReopen('${t.id}')" class="flex-1 py-2.5 rounded-xl bg-sky-500 text-white font-bold text-xs">Reopen</button>` : ''}
+              ${t.status !== 'cancelled' ? `<button onclick="adminCancel('${t.id}')" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-xs">Cancel Tour</button>` : ''}
+            </div>
           </div>
         </div>
       `);
+    }
+
+    function submitEditTour(e, oldId) {
+      e.preventDefault();
+      const t = window.AppState.tours.find(x => x.id === oldId);
+      if (!t) return;
+      t.id = document.getElementById('ed-id').value.trim() || t.id;
+      t.assignedGuide = document.getElementById('ed-guide').value;
+      t.startDate = document.getElementById('ed-start').value;
+      t.endDate = document.getElementById('ed-end').value;
+      t.packagePrice = Number(document.getElementById('ed-pkg').value) || 0;
+      t.companyAdvance = Number(document.getElementById('ed-cadv').value) || 0;
+      t.guideAdvance = Number(document.getElementById('ed-gadv').value) || 0;
+      t.agentCommission = Number(document.getElementById('ed-comm').value) || 0;
+      const skm = document.getElementById('ed-skm').value;
+      const ekm = document.getElementById('ed-ekm').value;
+      t.startKm = skm !== '' ? Number(skm) : null;
+      t.endKm = ekm !== '' ? Number(ekm) : null;
+      saveState();
+      closeModal();
+      renderDashboard();
+      showToast(`Tour ${t.id} updated!`, 'success');
     }
 
     function adminAddCash(id) {
@@ -726,7 +802,20 @@
     function adminTogglePaid(id) { const t = window.AppState.tours.find(x => x.id === id); t.paymentReceived = !t.paymentReceived; t.paymentReceivedDate = t.paymentReceived ? todayStr() : ''; saveState(); closeModal(); renderDashboard(); }
     function adminReassign(id) { const t = window.AppState.tours.find(x => x.id === id); t.assignedGuide = document.getElementById('adm-reassign').value; saveState(); closeModal(); renderDashboard(); }
     function adminReopen(id) { window.AppState.tours.find(x => x.id === id).status = 'active'; saveState(); closeModal(); renderDashboard(); }
-    function adminCancel(id) { window.AppState.tours.find(x => x.id === id).status = 'cancelled'; saveState(); closeModal(); renderDashboard(); }
+    function adminCancel(id) {
+      const t = window.AppState.tours.find(x => x.id === id);
+      if (!t) return;
+      const pw = prompt(`Enter Admin Password to CANCEL tour ${t.id} (${t.status}):`);
+      if (pw === null) return;
+      if (pw.trim() !== String(window.AppState.settings.adminPassword || '123456').trim()) {
+        return showToast('Incorrect password! Cancel denied.', 'error');
+      }
+      t.status = 'cancelled';
+      saveState();
+      closeModal();
+      renderDashboard();
+      showToast(`Tour ${t.id} cancelled.`, 'warning');
+    }
 
     window.addEventListener('golanka-sync-update', () => { if (auth) renderDashboard(); });
 
