@@ -121,8 +121,8 @@ function renderNavbar(activePage) {
     <header class="sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-b border-slate-200/70 dark:border-slate-800/70 no-print">
       <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
         <a href="dashboard.html" class="flex items-center gap-2.5 sm:gap-3 group min-w-0">
-          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-br from-blue-600 to-emerald-500 flex items-center justify-center text-white font-display font-extrabold text-sm sm:text-base shadow-sm group-hover:scale-105 transition shrink-0">
-            GL
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl overflow-hidden bg-white flex items-center justify-center shadow-sm group-hover:scale-105 transition shrink-0">
+            <img src="assets/images/app-icon-192.png" alt="GL" class="w-full h-full object-cover" />
           </div>
           <div class="min-w-0">
             <div class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-tight truncate">${companyName}</div>
