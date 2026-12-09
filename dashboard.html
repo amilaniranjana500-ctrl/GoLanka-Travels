@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Dashboard — GoLanka Travels</title>
+  <title>Dashboard — Tourism Guide</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/images/app-icon-192.png" />
   <link rel="apple-touch-icon" href="assets/images/app-icon.png" />
@@ -54,8 +54,11 @@
         </div>
         <div id="service-alert-pill" class="hidden soft-pill px-3.5 py-1.5 text-xs font-bold flex items-center gap-2"></div>
         <button type="button" onclick="openAccommodationModal()" class="soft-pill px-3.5 py-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 transition flex items-center gap-1.5">
-          <span>🛏️</span><span>Driver Rooms</span>
+          <span>🛏️</span><span id="stay-pill-label">Driver Rooms</span>
         </button>
+        <a id="company-drivers-pill" href="settings.html#drivers-card" class="hidden soft-pill px-3.5 py-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 transition flex items-center gap-1.5">
+          <span>🧑‍✈️</span><span>+ Add Driver</span>
+        </a>
       </div>
     </section>
 
@@ -171,10 +174,14 @@
 
       document.getElementById('current-month-pill').textContent = formatMonthLabel(curMonth);
 
+      const solo = isSoloAccount();
+      const drvPill = document.getElementById('company-drivers-pill');
+      if (drvPill) drvPill.classList.toggle('hidden', !isAdmin || solo);
+
       if (isAdmin) {
         document.getElementById('admin-create-btn-wrap').classList.remove('hidden');
         document.getElementById('dash-history-link')?.classList.remove('hidden');
-        document.getElementById('welcome-title').textContent = `${greetingPrefix()}, Admin.`;
+        document.getElementById('welcome-title').textContent = `${greetingPrefix()}, ${auth.ownerName || 'Admin'}.`;
         document.getElementById('welcome-sub').textContent = 'Here’s your tour summary for today.';
       } else {
         document.getElementById('welcome-title').textContent = `${greetingPrefix()}, ${auth.driverName}.`;
@@ -399,7 +406,7 @@
 
             <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-4">
               <div class="space-y-2 text-xs text-slate-600 dark:text-slate-300">
-                <div class="flex justify-between"><span class="text-slate-400">Guide</span><span class="font-bold">${t.assignedGuide}</span></div>
+                ${isSoloAccount() ? '' : `<div class="flex justify-between"><span class="text-slate-400">Guide</span><span class="font-bold">${t.assignedGuide || 'Unassigned'}</span></div>`}
                 <div class="flex justify-between"><span class="text-slate-400">Cash in Hand</span><span class="font-mono-num font-bold ${lowCash ? 'text-rose-500' : 'text-emerald-600'}">${fmtRs(agg.adjustedBalance)}</span></div>
                 <div class="flex justify-between"><span class="text-slate-400">Distance / Eff</span><span class="font-mono-num font-semibold">${fmtNum(agg.km)} km ${agg.efficiency > 0 ? `(${agg.efficiency.toFixed(1)} km/L)` : ''}</span></div>
                 ${isAdmin ? `
@@ -431,6 +438,20 @@
     function renderAdminAnalytics() {
       const state = window.AppState;
       const box = document.getElementById('admin-analytics');
+      if (isSoloAccount()) {
+        box.classList.remove('hidden');
+        box.innerHTML = `
+          <div class="lg:col-span-2 soft-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Outstanding Receivables</h3>
+              <p class="text-xs text-slate-500">Track unpaid tour balances</p>
+            </div>
+            <a href="outstanding.html" class="soft-pill px-4 py-1.5 text-xs font-bold text-amber-600 hover:bg-amber-50 transition">
+              View Outstanding Receivables →
+            </a>
+          </div>`;
+        return;
+      }
       box.classList.remove('hidden');
       const guides = state.settings.driverNames || [];
 
@@ -478,7 +499,7 @@
         <div class="space-y-3">
           ${active.map(t => `
             <a href="daily-log.html?tour=${encodeURIComponent(t.id)}" class="block p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 hover:bg-blue-50 transition">
-              <div class="font-bold text-sm">${t.id} — ${t.assignedGuide}</div>
+              <div class="font-bold text-sm">${t.id}${isSoloAccount() ? '' : ` — ${t.assignedGuide || 'Unassigned'}`}</div>
               <div class="text-xs text-slate-500">${t.startDate} → ${t.endDate}</div>
             </a>`).join('')}
         </div>
@@ -493,7 +514,7 @@
             <div class="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800">
               <div>
                 <div class="font-bold">${t.id}</div>
-                <div class="text-xs text-slate-500">${t.startDate} → ${t.endDate} • ${t.assignedGuide}</div>
+                <div class="text-xs text-slate-500">${t.startDate} → ${t.endDate}${isSoloAccount() ? '' : ` • ${t.assignedGuide || 'Unassigned'}`}</div>
               </div>
               <button onclick="markDocHanded('${t.id}')" class="px-3.5 py-2 rounded-xl bg-purple-600 text-white text-xs font-bold">Mark Handed Over</button>
             </div>`).join('')}
@@ -515,12 +536,16 @@
 
     /* Modals (Create, Get Started, End Tour, Cash Request, Admin Manage) */
     function openCreateTourModal() {
-      const guides = (window.AppState.settings.driverNames || []).map(g => `<option value="${g}">${g}</option>`).join('');
+      const solo = isSoloAccount();
+      const driverList = window.AppState.settings.driverNames || [];
+      const guides = driverList.length
+        ? driverList.map(g => `<option value="${g}">${g}</option>`).join('')
+        : `<option value="">Unassigned (Add drivers in Settings)</option>`;
       openModal('Create New Tour', `
         <form onsubmit="submitCreateTour(event)" class="space-y-4 text-sm">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div><label class="text-xs font-semibold text-slate-500">Tour ID</label><input id="ct-id" required value="GL-${todayStr().slice(0,4)}-${Math.floor(100+Math.random()*899)}" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
-            <div><label class="text-xs font-semibold text-slate-500">Assigned Guide</label><select id="ct-guide" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700">${guides}</select></div>
+          <div class="grid grid-cols-1 ${solo ? '' : 'sm:grid-cols-2'} gap-3">
+            <div><label class="text-xs font-semibold text-slate-500">Tour ID</label><input id="ct-id" required value="TG-${todayStr().slice(0,4)}-${Math.floor(100+Math.random()*899)}" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
+            ${solo ? '' : `<div><label class="text-xs font-semibold text-slate-500">Assigned Guide</label><select id="ct-guide" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700">${guides}</select></div>`}
           </div>
           <div><label class="text-xs font-semibold text-slate-500">Guest Name</label><input id="ct-guest" required placeholder="e.g. Elena & Marcus" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -530,7 +555,7 @@
           <div class="grid grid-cols-2 gap-3">
             <div><label class="text-xs font-semibold text-slate-500">Package (Rs.)</label><input id="ct-pkg" type="number" required value="150000" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
             <div><label class="text-xs font-semibold text-slate-500">Company Adv (Rs.)</label><input id="ct-cadv" type="number" required value="0" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
-            <div><label class="text-xs font-semibold text-slate-500">Guide Adv (Rs.)</label><input id="ct-gadv" type="number" required value="20000" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+            ${solo ? '' : `<div><label class="text-xs font-semibold text-slate-500">Guide Adv (Rs.)</label><input id="ct-gadv" type="number" required value="20000" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>`}
             <div><label class="text-xs font-semibold text-slate-500">Agent Comm (Rs.)</label><input id="ct-comm" type="number" required value="10000" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
           </div>
           <button type="submit" class="w-full py-3.5 rounded-2xl bg-blue-600 text-white font-bold">Create Tour</button>
@@ -540,7 +565,11 @@
 
     function submitCreateTour(e) {
       e.preventDefault();
-      const gAdv = Number(document.getElementById('ct-gadv').value) || 0;
+      const solo = isSoloAccount();
+      const gAdvEl = document.getElementById('ct-gadv');
+      const guideEl = document.getElementById('ct-guide');
+      const gAdv = solo ? 0 : (Number(gAdvEl?.value) || 0);
+      const assignedGuide = solo ? (window.AppState.settings.ownerName || 'Owner') : (guideEl?.value || '');
       const startDate = document.getElementById('ct-start').value;
       window.AppState.tours.unshift({
         id: document.getElementById('ct-id').value.trim(),
@@ -551,7 +580,7 @@
         advanceLog: gAdv > 0 ? [{ date: startDate, amount: gAdv, note: 'Initial tour advance' }] : [],
         agentCommission: Number(document.getElementById('ct-comm').value) || 0,
         companyAdvance: Number(document.getElementById('ct-cadv').value) || 0, advancePaid: 0, guestExpenseAdvance: 0, deduction: 0, specialPayments: 0,
-        assignedGuide: document.getElementById('ct-guide').value,
+        assignedGuide,
         status: 'upcoming', startKm: null, endKm: null, paymentReceived: false, settlements: [], days: {}
       });
       saveState(); closeModal(); renderDashboard(); showToast('Tour created!', 'success');
@@ -660,13 +689,7 @@
     function openAdminTourModal(tourId) {
       const t = window.AppState.tours.find(x => x.id === tourId);
       if (!t) return;
-      if (t.status === 'ended' || t.status === 'cancelled') {
-        const pw = prompt(`Tour ${t.id} is closed (${t.status}).\nEnter Admin Password to edit:`);
-        if (pw === null) return;
-        if (pw.trim() !== String(window.AppState.settings.adminPassword || '123456').trim()) {
-          return showToast('Incorrect password! Edit denied.', 'error');
-        }
-      }
+      const solo = isSoloAccount();
       const agg = tourAggregates(t, window.AppState.settings);
       const guides = (window.AppState.settings.driverNames || []).map(g => `<option value="${g}" ${g === t.assignedGuide ? 'selected' : ''}>${g}</option>`).join('');
       openModal(`Manage &amp; Edit Tour — ${t.id}`, `
@@ -678,15 +701,16 @@
 
           <form onsubmit="submitEditTour(event, '${t.id}')" class="space-y-3 pt-1">
             <div class="text-xs font-bold uppercase tracking-wider text-slate-400">✏️ Edit Tour Details</div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 ${solo ? '' : 'sm:grid-cols-2'} gap-3">
               <div>
                 <label class="text-xs font-semibold text-slate-500">Tour ID / IS No</label>
                 <input id="ed-id" required value="${t.id}" class="w-full mt-1 px-3 py-2 rounded-xl border font-bold dark:bg-slate-800 dark:border-slate-700" />
               </div>
-              <div>
-                <label class="text-xs font-semibold text-slate-500">Assigned Guide</label>
-                <select id="ed-guide" class="w-full mt-1 px-3 py-2 rounded-xl border dark:bg-slate-800 dark:border-slate-700">${guides}</select>
-              </div>
+              ${solo ? '' : `
+                <div>
+                  <label class="text-xs font-semibold text-slate-500">Assigned Guide</label>
+                  <select id="ed-guide" class="w-full mt-1 px-3 py-2 rounded-xl border dark:bg-slate-800 dark:border-slate-700">${guides}</select>
+                </div>`}
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
@@ -707,10 +731,11 @@
                 <label class="text-xs font-semibold text-slate-500">Company Adv (Rs.)</label>
                 <input id="ed-cadv" type="number" required value="${Number(t.companyAdvance) || 0}" class="w-full mt-1 px-2.5 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
               </div>
-              <div>
-                <label class="text-xs font-semibold text-slate-500">Guide Adv (Rs.)</label>
-                <input id="ed-gadv" type="number" required value="${Number(t.guideAdvance) || 0}" class="w-full mt-1 px-2.5 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
-              </div>
+              ${solo ? '' : `
+                <div>
+                  <label class="text-xs font-semibold text-slate-500">Guide Adv (Rs.)</label>
+                  <input id="ed-gadv" type="number" required value="${Number(t.guideAdvance) || 0}" class="w-full mt-1 px-2.5 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
+                </div>`}
               <div>
                 <label class="text-xs font-semibold text-slate-500">Agent Comm (Rs.)</label>
                 <input id="ed-comm" type="number" required value="${Number(t.agentCommission) || 0}" class="w-full mt-1 px-2.5 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
@@ -748,12 +773,14 @@
       const t = window.AppState.tours.find(x => x.id === oldId);
       if (!t) return;
       t.id = document.getElementById('ed-id').value.trim() || t.id;
-      t.assignedGuide = document.getElementById('ed-guide').value;
+      const guideEl = document.getElementById('ed-guide');
+      if (guideEl) t.assignedGuide = guideEl.value;
       t.startDate = document.getElementById('ed-start').value;
       t.endDate = document.getElementById('ed-end').value;
       t.packagePrice = Number(document.getElementById('ed-pkg').value) || 0;
       t.companyAdvance = Number(document.getElementById('ed-cadv').value) || 0;
-      t.guideAdvance = Number(document.getElementById('ed-gadv').value) || 0;
+      const gadvEl = document.getElementById('ed-gadv');
+      if (gadvEl) t.guideAdvance = Number(gadvEl.value) || 0;
       t.agentCommission = Number(document.getElementById('ed-comm').value) || 0;
       const skm = document.getElementById('ed-skm').value;
       const ekm = document.getElementById('ed-ekm').value;
@@ -771,8 +798,8 @@
       openModal(`💵 Add Cash — ${t.id}`, `
         <form onsubmit="submitAdminAddCash(event, '${t.id}')" class="space-y-4 text-sm">
           <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-xs flex justify-between">
-            <span class="text-slate-500">Guide: <b>${t.assignedGuide}</b></span>
-            <span class="font-mono-num font-bold text-emerald-600">Given: ${fmtRs(t.guideAdvance || 0)}</span>
+            <span class="text-slate-500">${isSoloAccount() ? 'Tour:' : 'Guide:'} <b>${isSoloAccount() ? t.id : (t.assignedGuide || 'Unassigned')}</b></span>
+            <span class="font-mono-num font-bold text-emerald-600">${isSoloAccount() ? 'Cash Added:' : 'Given:'} ${fmtRs(t.guideAdvance || 0)}</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>

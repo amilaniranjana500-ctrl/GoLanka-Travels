@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Daily Log — GoLanka Travels</title>
+  <title>Daily Log — Tourism Guide</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/images/app-icon-192.png" />
   <link rel="apple-touch-icon" href="assets/images/app-icon.png" />
@@ -346,18 +346,19 @@
       badge.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-emerald-500/20 text-emerald-300 whitespace-nowrap shrink-0';
 
       const isAdmin = auth.role === 'admin';
+      const solo = isSoloAccount();
       document.getElementById('day-breakdown').innerHTML = `
         <div class="flex justify-between text-slate-300"><span>Approved Income</span><span class="font-mono-num">${fmtRs(agg.totalIncome)}</span></div>
         <div class="flex justify-between text-slate-300"><span>Souvenir Deduction</span><span class="font-mono-num text-rose-400">-${fmtRs(totalSouvenir)}</span></div>
-        <div class="flex justify-between text-slate-300"><span>Net Commission (50/50)</span><span class="font-mono-num">${fmtRs(totalNetComm)}</span></div>
-        <div class="flex justify-between text-slate-300"><span>Guide Share (Comm + ET)</span><span class="font-mono-num text-emerald-300">${fmtRs(agg.totalGuideShare)}</span></div>
+        <div class="flex justify-between text-slate-300"><span>Net Commission</span><span class="font-mono-num">${fmtRs(totalNetComm)}</span></div>
+        ${solo ? '' : `<div class="flex justify-between text-slate-300"><span>Guide Share (Comm + ET)</span><span class="font-mono-num text-emerald-300">${fmtRs(agg.totalGuideShare)}</span></div>`}
         <div class="flex justify-between text-slate-300"><span>Admin Share</span><span class="font-mono-num text-amber-300">${fmtRs(agg.totalAdminShare)}</span></div>
-        <div class="flex justify-between text-slate-300 pt-2 border-t border-white/10"><span>Total Daily Rate</span><span class="font-mono-num">${fmtRs(totalDailyRate)}</span></div>
+        ${solo ? '' : `<div class="flex justify-between text-slate-300 pt-2 border-t border-white/10"><span>Total Daily Rate</span><span class="font-mono-num">${fmtRs(totalDailyRate)}</span></div>`}
         <div class="flex justify-between text-slate-300"><span>Video Bonus</span><span class="font-mono-num">${fmtRs(totalVideo)}</span></div>
         <div class="flex justify-between text-slate-300 pt-2 border-t border-white/10"><span>Total Expenses</span><span class="font-mono-num text-rose-400">${fmtRs(agg.totalExpenses)}</span></div>
         <div class="flex justify-between text-slate-300"><span>Cash in Hand</span><span class="font-mono-num text-sky-300">${fmtRs(agg.adjustedBalance)}</span></div>
         ${isAdmin ? `
-          <div class="flex justify-between text-slate-300 pt-2 border-t border-white/10"><span>Guide Salary Total</span><span class="font-mono-num text-emerald-300">${fmtRs(agg.totalSalary)}</span></div>
+          ${solo ? '' : `<div class="flex justify-between text-slate-300 pt-2 border-t border-white/10"><span>Guide Salary Total</span><span class="font-mono-num text-emerald-300">${fmtRs(agg.totalSalary)}</span></div>`}
           <div class="flex justify-between text-slate-300"><span>Wastage (Tyres + Ins)</span><span class="font-mono-num text-rose-400">-${fmtRs(agg.wastage)}</span></div>
         ` : ''}
       `;
@@ -599,7 +600,7 @@
 
       let status = 'approved';
       let guidePortion = 0;
-      if (cat === 'Extra Transport') {
+      if (cat === 'Extra Transport' && !isSoloAccount()) {
         if (auth.role === 'admin') {
           guidePortion = Number(prompt('Enter Guide portion for Extra Transport (Rs.):', '2000')) || 0;
         } else {
@@ -699,13 +700,14 @@
       badge.textContent = ds.eligible ? '✓ Salary Eligible' : 'Enter Odometer';
       badge.className = `px-2.5 py-1 rounded-full text-[11px] font-bold ${ds.eligible ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}`;
 
+      const solo = isSoloAccount();
       document.getElementById('day-breakdown').innerHTML = `
         <div class="flex justify-between text-slate-300"><span>Approved Income</span><span class="font-mono-num">${fmtRs(dt.totalIncome)}</span></div>
         <div class="flex justify-between text-slate-300"><span>Souvenir Deduction</span><span class="font-mono-num text-rose-400">-${fmtRs(dt.souvenirExpenses)}</span></div>
-        <div class="flex justify-between text-slate-300"><span>Net Commission (50/50)</span><span class="font-mono-num">${fmtRs(dt.netCommission)}</span></div>
-        <div class="flex justify-between text-slate-300"><span>Guide Share (Comm + ET)</span><span class="font-mono-num text-emerald-300">${fmtRs(dt.guideShare)}</span></div>
+        <div class="flex justify-between text-slate-300"><span>Net Commission</span><span class="font-mono-num">${fmtRs(dt.netCommission)}</span></div>
+        ${solo ? '' : `<div class="flex justify-between text-slate-300"><span>Guide Share (Comm + ET)</span><span class="font-mono-num text-emerald-300">${fmtRs(dt.guideShare)}</span></div>`}
         <div class="flex justify-between text-slate-300"><span>Admin Share</span><span class="font-mono-num text-amber-300">${fmtRs(dt.adminShare)}</span></div>
-        <div class="flex justify-between text-slate-300 pt-2 border-t border-white/10"><span>Daily Rate</span><span class="font-mono-num">${fmtRs(ds.dailyRate)}</span></div>
+        ${solo ? '' : `<div class="flex justify-between text-slate-300 pt-2 border-t border-white/10"><span>Daily Rate</span><span class="font-mono-num">${fmtRs(ds.dailyRate)}</span></div>`}
         <div class="flex justify-between text-slate-300"><span>Video Bonus</span><span class="font-mono-num">${fmtRs(ds.videoBonus)}</span></div>
       `;
       document.getElementById('day-salary-total').textContent = fmtRs(ds.total);

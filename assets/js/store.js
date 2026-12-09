@@ -1,11 +1,28 @@
 /* ==========================================================================
-   GoLanka Travels — Core State Store & Persistence (localStorage + Sync)
+   Tourism Guide — Core State Store & Multi-Tenant Persistence (localStorage + Sync)
    ========================================================================== */
 
-const STORAGE_KEY = 'tourAppData_v1';
+const STORAGE_KEY_PREFIX = 'tg_state_v2_';
+const LOCAL_ACCOUNTS_KEY = 'tg_local_accounts_v1';
+const TRUSTED_DEVICE_KEY = 'tg_trusted_device_v1';
+const MONTHLY_AUTH_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const SESSION_AUTH_KEY = 'golanka_auth_session';
 const LOCK_KEY = 'golanka_pin_lock';
 const IDLE_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes idle auto-logout
+
+function getAuthSessionRaw() {
+  try {
+    const raw = sessionStorage.getItem(SESSION_AUTH_KEY) || localStorage.getItem(SESSION_AUTH_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function getStorageKey() {
+  const auth = getAuthSessionRaw();
+  return auth?.workspaceId ? `${STORAGE_KEY_PREFIX}${auth.workspaceId}` : `${STORAGE_KEY_PREFIX}guest`;
+}
 
 function todayStr() {
   const testDate = window.AppState?.settings?.testDate;
@@ -28,7 +45,10 @@ function uid(prefix = 'id') {
 function defaultState() {
   return {
     settings: {
-      companyName: 'GoLanka Travels',
+      companyName: 'Tourism Guide',
+      accountType: 'solo', // 'solo' | 'company'
+      ownerEmail: '',
+      ownerName: '',
       companyLogo: '',
       destinationImages: {},
       dailyRate: 2500,
@@ -39,8 +59,8 @@ function defaultState() {
       lowCashLimit: 5000,
       fuelPrice: 350,
       fuelTankCapacity: 40,
-      mainDriverName: 'Prashan Rasiah',
-      driverNames: ['Prashan Rasiah', 'Kasun Perera'],
+      mainDriverName: '',
+      driverNames: [],
       autoDate: true,
       auditEnabled: true,
       allowPastDaysEdit: false,
@@ -66,18 +86,16 @@ function defaultState() {
       ],
       testDate: '',
       paymentPin: '1234',
-      adminPassword: '123456',
-      userPassword: '123456',
-      driverPins: {
-        'Prashan Rasiah': '1234',
-        'Kasun Perera': '5678'
-      },
+      quickPin: '1234',
+      adminPassword: '',
+      userPassword: '',
+      driverPins: {},
       driverBackupAllowed: false,
       driverRestoreAllowed: false,
       syncEnabled: true,
       supabaseUrl: 'https://ayqcazajvsgpabrzjxfz.supabase.co',
       supabaseKey: 'sb_publishable_-yOMBh3hJ539kqj8RoKZVQ_7aIxsRoy',
-      syncRoom: 'golanka-tours',
+      syncRoom: '',
       theme: 'light'
     },
     tours: [],
@@ -214,8 +232,9 @@ function normalizeBackupData(raw) {
 }
 
 function loadState() {
+  const key = getStorageKey();
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
     return normalizeBackupData(parsed);
@@ -223,7 +242,7 @@ function loadState() {
     console.error('Corrupted state detected, checking recovery backup:', err);
     try {
       const backupKeys = Object.keys(localStorage)
-        .filter(k => k.startsWith(STORAGE_KEY + '_autobackup_'))
+        .filter(k => k.startsWith(key + '_autobackup_'))
         .sort()
         .reverse();
       if (backupKeys.length > 0) {
@@ -236,16 +255,18 @@ function loadState() {
 }
 
 function saveState() {
+  const auth = getAuthSessionRaw();
+  if (!auth?.workspaceId) return; // Do not persist guest/unauthenticated state
+  const key = getStorageKey();
   try {
     const json = JSON.stringify(window.AppState);
-    localStorage.setItem(STORAGE_KEY, json);
-    // Daily auto-backup
-    const bKey = `${STORAGE_KEY}_autobackup_${todayStr()}`;
+    localStorage.setItem(key, json);
+    // Daily auto-backup scoped to workspace
+    const bKey = `${key}_autobackup_${todayStr()}`;
     if (!localStorage.getItem(bKey)) {
       localStorage.setItem(bKey, json);
-      // Keep only last 7 auto-backups
       const all = Object.keys(localStorage)
-        .filter(k => k.startsWith(STORAGE_KEY + '_autobackup_'))
+        .filter(k => k.startsWith(key + '_autobackup_'))
         .sort();
       while (all.length > 7) {
         localStorage.removeItem(all.shift());
@@ -281,13 +302,18 @@ let _sbChannel = null;
 let _pushTimer = null;
 let _lastRemoteTs = 0;
 
-function loadScriptOnce(src) {
+function loadScriptOnce(src, timeoutMs = 5000) {
   return new Promise((resolve, reject) => {
-    if (document.querySelector(`script[src="${src}"]`)) return resolve();
+    const existing = document.querySelector(`script[src="${src}"]`);
+    if (existing) return resolve();
     const s = document.createElement('script');
     s.src = src;
-    s.onload = resolve;
-    s.onerror = reject;
+    const timer = setTimeout(() => {
+      s.remove();
+      reject(new Error('Network timeout loading sync SDK'));
+    }, timeoutMs);
+    s.onload = () => { clearTimeout(timer); resolve(); };
+    s.onerror = () => { clearTimeout(timer); s.remove(); reject(new Error('Failed to load sync SDK')); };
     document.head.appendChild(s);
   });
 }
@@ -314,7 +340,9 @@ function applyRemotePayload(row) {
     }
     window.AppState = merged;
     _lastRemoteTs = Number(row.updated_at) || Date.now();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(window.AppState));
+    if (getAuthSessionRaw()?.workspaceId) {
+      localStorage.setItem(getStorageKey(), JSON.stringify(window.AppState));
+    }
     window.dispatchEvent(new CustomEvent('golanka-sync-update'));
   } catch (e) {
     console.warn('Supabase payload parse warning:', e);
@@ -324,17 +352,29 @@ function applyRemotePayload(row) {
 const DEFAULT_SUPABASE_URL = 'https://ayqcazajvsgpabrzjxfz.supabase.co';
 const DEFAULT_SUPABASE_KEY = 'sb_publishable_-yOMBh3hJ539kqj8RoKZVQ_7aIxsRoy';
 
-async function initRealtimeSync() {
+async function ensureSupabaseClient() {
+  if (_sbClient) return _sbClient;
   const s = window.AppState?.settings;
   const url = (s?.supabaseUrl || DEFAULT_SUPABASE_URL).trim().replace(/\/+$/, '');
   const key = (s?.supabaseKey || DEFAULT_SUPABASE_KEY).trim();
-  const room = (s?.syncRoom || 'golanka-tours').trim();
+  await loadScriptOnce('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+  if (!window.supabase?.createClient) throw new Error('Supabase SDK failed to load');
+  _sbClient = window.supabase.createClient(url, key);
+  return _sbClient;
+}
 
-  if (!s || !s.syncEnabled || !url || !key) {
+async function initRealtimeSync() {
+  const auth = getAuthSessionRaw();
+  const s = window.AppState?.settings;
+  const url = (s?.supabaseUrl || DEFAULT_SUPABASE_URL).trim().replace(/\/+$/, '');
+  const key = (s?.supabaseKey || DEFAULT_SUPABASE_KEY).trim();
+  const room = (auth?.workspaceId || s?.syncRoom || '').trim();
+
+  // Strict tenant isolation: never connect without a private workspace room
+  if (!auth?.workspaceId || !s || !s.syncEnabled || !url || !key || !room || room === 'golanka-tours') {
     if (_sbChannel && _sbClient) {
       try { await _sbClient.removeChannel(_sbChannel); } catch {}
     }
-    _sbClient = null;
     _sbChannel = null;
     setSyncStatus('off');
     return;
@@ -342,10 +382,7 @@ async function initRealtimeSync() {
 
   setSyncStatus('connecting');
   try {
-    await loadScriptOnce('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
-    if (!window.supabase?.createClient) throw new Error('Supabase SDK failed to load');
-
-    _sbClient = window.supabase.createClient(url, key);
+    await ensureSupabaseClient();
 
     // 1. Initial pull
     const { data, error } = await _sbClient
@@ -382,17 +419,19 @@ async function initRealtimeSync() {
 
 function scheduleRealtimePush() {
   if (!_sbClient || !window.AppState?.settings?.syncEnabled) return;
+  if (!getAuthSessionRaw()?.workspaceId) return;
   clearTimeout(_pushTimer);
   _pushTimer = setTimeout(pushRealtimeSync, 250);
 }
 
 async function pushRealtimeSync() {
+  const auth = getAuthSessionRaw();
   const s = window.AppState?.settings;
   const url = (s?.supabaseUrl || DEFAULT_SUPABASE_URL).trim();
   const key = (s?.supabaseKey || DEFAULT_SUPABASE_KEY).trim();
-  if (!_sbClient || !s?.syncEnabled || !url || !key) return;
+  const room = (auth?.workspaceId || s?.syncRoom || '').trim();
+  if (!_sbClient || !s?.syncEnabled || !url || !key || !room || room === 'golanka-tours') return;
   try {
-    const room = (s.syncRoom || 'golanka-tours').trim();
     const copy = structuredClone(window.AppState);
     delete copy.session;
     const now = Date.now();
@@ -413,18 +452,28 @@ async function pushRealtimeSync() {
   }
 }
 
-/* ============ AUTH & SESSION HELPERS ============ */
+/* ============ MULTI-TENANT EMAIL AUTH & SESSION HELPERS ============ */
 function getAuthSession() {
-  try {
-    const raw = sessionStorage.getItem(SESSION_AUTH_KEY) || localStorage.getItem(SESSION_AUTH_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+  return getAuthSessionRaw();
 }
 
-function setAuthSession(role, driverName = null) {
-  const payload = { role, driverName, loginAt: Date.now() };
+function isSoloAccount() {
+  const auth = getAuthSession();
+  const type = auth?.accountType || window.AppState?.settings?.accountType;
+  return type === 'solo';
+}
+
+function setAuthSession(role, driverName = null, extra = {}) {
+  const existing = getAuthSessionRaw() || {};
+  const payload = {
+    role,
+    driverName,
+    accountType: extra.accountType ?? existing.accountType ?? window.AppState?.settings?.accountType ?? 'solo',
+    email: extra.email ?? existing.email ?? window.AppState?.settings?.ownerEmail ?? '',
+    ownerName: extra.ownerName ?? existing.ownerName ?? window.AppState?.settings?.ownerName ?? '',
+    workspaceId: extra.workspaceId ?? existing.workspaceId ?? window.AppState?.settings?.syncRoom ?? '',
+    loginAt: Date.now()
+  };
   sessionStorage.setItem(SESSION_AUTH_KEY, JSON.stringify(payload));
   localStorage.setItem(SESSION_AUTH_KEY, JSON.stringify(payload));
   window.AppState.session.role = role;
@@ -435,18 +484,555 @@ function setAuthSession(role, driverName = null) {
 function clearAuthSession() {
   sessionStorage.removeItem(SESSION_AUTH_KEY);
   localStorage.removeItem(SESSION_AUTH_KEY);
-  window.AppState.session.role = null;
-  window.AppState.session.driverName = null;
-  saveState();
+  window.AppState = defaultState();
 }
 
 function requireAuth(allowedRoles = ['admin', 'guide']) {
   const auth = getAuthSession();
-  if (!auth || !auth.role || !allowedRoles.includes(auth.role)) {
+  if (!auth || !auth.role || !auth.workspaceId || !allowedRoles.includes(auth.role)) {
     window.location.href = 'index.html';
     return null;
   }
   return auth;
+}
+
+async function sha256Hex(text) {
+  if (window.crypto?.subtle) {
+    const data = new TextEncoder().encode(text);
+    const buf = await window.crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  // Fallback FNV-1a double-pass hex for insecure/legacy contexts
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b) >>> 0;
+  }
+  return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+}
+
+function randomToken(len = 16) {
+  const bytes = new Uint8Array(len);
+  if (window.crypto?.getRandomValues) {
+    window.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < len; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function hashPassword(password, existingSalt = null) {
+  const salt = existingSalt || randomToken(8);
+  const hash = await sha256Hex(`${salt}:${password}`);
+  return `${salt}:${hash}`;
+}
+
+async function verifyPassword(password, storedHash) {
+  if (!storedHash || !storedHash.includes(':')) return false;
+  const [salt] = storedHash.split(':');
+  const computed = await hashPassword(password, salt);
+  return computed === storedHash;
+}
+
+function getLocalAccountsCache() {
+  try {
+    return JSON.parse(localStorage.getItem(LOCAL_ACCOUNTS_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function saveLocalAccountCache(acctKey, accountObj) {
+  try {
+    const all = getLocalAccountsCache();
+    all[acctKey] = accountObj;
+    localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(all));
+  } catch {}
+}
+
+async function getAccountKey(email) {
+  const norm = String(email || '').trim().toLowerCase();
+  const h = await sha256Hex(`tg_email_v1:${norm}`);
+  return { normEmail: norm, acctKey: `tg_acct_${h}` };
+}
+
+async function fetchAccountRecord(acctKey) {
+  try {
+    const sb = await ensureSupabaseClient();
+    const { data, error } = await sb
+      .from('golanka_sync')
+      .select('payload')
+      .eq('id', acctKey)
+      .maybeSingle();
+    if (!error && data?.payload) {
+      saveLocalAccountCache(acctKey, data.payload);
+      return data.payload;
+    }
+  } catch (e) {
+    console.warn('Account remote lookup fallback to local:', e);
+  }
+  return getLocalAccountsCache()[acctKey] || null;
+}
+
+async function sendRegistrationOtp(email) {
+  const { normEmail, acctKey } = await getAccountKey(email);
+  if (!normEmail || !normEmail.includes('@')) throw new Error('Please enter a valid email address.');
+
+  const existing = await fetchAccountRecord(acctKey);
+  if (existing) {
+    throw new Error('An account with this email already exists. Please sign in.');
+  }
+
+  const sb = await ensureSupabaseClient();
+  const { error } = await sb.auth.signInWithOtp({
+    email: normEmail,
+    options: { shouldCreateUser: true }
+  });
+  if (error) throw new Error(error.message || 'Failed to send OTP email.');
+  return true;
+}
+
+async function verifyRegistrationOtpAndRegister({ email, otpCode, password, fullName, businessName, accountType, quickPin = '1234' }) {
+  const normEmail = String(email || '').trim().toLowerCase();
+  const token = String(otpCode || '').trim();
+  if (!token || token.length < 6) throw new Error('Please enter the 6-digit OTP code from your email.');
+
+  const sb = await ensureSupabaseClient();
+  const { data, error } = await sb.auth.verifyOtp({
+    email: normEmail,
+    token,
+    type: 'email'
+  });
+  if (error) throw new Error(error.message || 'Invalid or expired OTP code.');
+
+  return await registerWithEmail({ email: normEmail, password, fullName, businessName, accountType, quickPin });
+}
+
+async function registerWithEmail({ email, password, fullName, businessName, accountType, quickPin = '1234' }) {
+  const { normEmail, acctKey } = await getAccountKey(email);
+  if (!normEmail || !normEmail.includes('@')) throw new Error('Please enter a valid email address.');
+  if (!password || password.length < 6) throw new Error('Password must be at least 6 characters.');
+  if (!['solo', 'company'].includes(accountType)) throw new Error('Please select Solo or Company.');
+  const cleanPin = String(quickPin || '1234').replace(/\D/g, '');
+  if (cleanPin.length !== 4) throw new Error('Quick Unlock PIN must be 4 digits.');
+
+  const existing = await fetchAccountRecord(acctKey);
+  if (existing) {
+    throw new Error('An account with this email already exists. Please sign in.');
+  }
+
+  const passwordHash = await hashPassword(password);
+  const workspaceId = `tg_ws_${randomToken(12)}`;
+  const cleanName = (fullName || '').trim() || normEmail.split('@')[0];
+  const cleanBiz = (businessName || '').trim() || 'Tourism Guide';
+
+  const accountRecord = {
+    email: normEmail,
+    fullName: cleanName,
+    businessName: cleanBiz,
+    accountType,
+    passwordHash,
+    quickPin: cleanPin,
+    workspaceId,
+    createdAt: Date.now()
+  };
+
+  // Persist account record to Supabase + local cache
+  try {
+    const sb = await ensureSupabaseClient();
+    const { error } = await sb
+      .from('golanka_sync')
+      .upsert({
+        id: acctKey,
+        payload: accountRecord,
+        updated_at: Date.now(),
+        updated_by: DEVICE_ID
+      }, { onConflict: 'id' });
+    if (error) throw error;
+  } catch (err) {
+    console.warn('Remote account save failed, saving locally:', err);
+  }
+  saveLocalAccountCache(acctKey, accountRecord);
+
+  // Initialize isolated empty state for this account
+  const fresh = defaultState();
+  fresh.settings.accountType = accountType;
+  fresh.settings.ownerEmail = normEmail;
+  fresh.settings.ownerName = cleanName;
+  fresh.settings.companyName = cleanBiz;
+  fresh.settings.quickPin = cleanPin;
+  fresh.settings.syncRoom = workspaceId;
+  fresh.settings.syncEnabled = true;
+  if (accountType === 'solo') {
+    fresh.settings.mainDriverName = cleanName;
+    fresh.settings.driverNames = [cleanName];
+    fresh.settings.driverPins = {};
+  } else {
+    fresh.settings.mainDriverName = '';
+    fresh.settings.driverNames = [];
+    fresh.settings.driverPins = {};
+  }
+
+  window.AppState = fresh;
+  setAuthSession('admin', null, {
+    accountType,
+    email: normEmail,
+    ownerName: cleanName,
+    workspaceId
+  });
+  localStorage.setItem('tg_last_email', normEmail);
+  saveTrustedDevice(accountRecord, cleanPin);
+
+  // Push initial workspace to Supabase immediately
+  try {
+    await ensureSupabaseClient();
+    await pushRealtimeSync();
+  } catch {}
+
+  return accountRecord;
+}
+
+async function loginWithEmail(email, password) {
+  const { normEmail, acctKey } = await getAccountKey(email);
+  if (!normEmail || !normEmail.includes('@')) throw new Error('Please enter a valid email address.');
+  if (!password) throw new Error('Please enter your password.');
+
+  const acct = await fetchAccountRecord(acctKey);
+  if (!acct) throw new Error('No account found for this email. Please register first.');
+
+  const valid = await verifyPassword(password, acct.passwordHash);
+  if (!valid) throw new Error('Incorrect password. Please try again.');
+
+  // Load workspace from Supabase first, fallback to local scoped storage
+  let loadedState = null;
+  try {
+    const sb = await ensureSupabaseClient();
+    const { data, error } = await sb
+      .from('golanka_sync')
+      .select('payload')
+      .eq('id', acct.workspaceId)
+      .maybeSingle();
+    if (!error && data?.payload) {
+      loadedState = normalizeBackupData(data.payload);
+    }
+  } catch (e) {
+    console.warn('Workspace remote pull failed, trying local:', e);
+  }
+
+  if (!loadedState) {
+    const localRaw = localStorage.getItem(`${STORAGE_KEY_PREFIX}${acct.workspaceId}`);
+    if (localRaw) {
+      try { loadedState = normalizeBackupData(JSON.parse(localRaw)); } catch {}
+    }
+  }
+
+  if (!loadedState) {
+    loadedState = defaultState();
+    loadedState.settings.companyName = acct.businessName || 'Tourism Guide';
+  }
+
+  loadedState.settings.accountType = acct.accountType;
+  loadedState.settings.ownerEmail = acct.email;
+  loadedState.settings.ownerName = acct.fullName;
+  loadedState.settings.syncRoom = acct.workspaceId;
+  loadedState.settings.syncEnabled = true;
+  const resolvedPin = String(loadedState.settings.quickPin || acct.quickPin || '1234').trim();
+  loadedState.settings.quickPin = resolvedPin;
+
+  window.AppState = loadedState;
+  setAuthSession('admin', null, {
+    accountType: acct.accountType,
+    email: acct.email,
+    ownerName: acct.fullName,
+    workspaceId: acct.workspaceId
+  });
+  localStorage.setItem('tg_last_email', normEmail);
+  saveTrustedDevice(acct, resolvedPin);
+  return acct;
+}
+
+function saveTrustedDevice(acct, quickPin) {
+  if (!acct?.workspaceId) return;
+  const now = Date.now();
+  const payload = {
+    email: acct.email,
+    fullName: acct.fullName,
+    businessName: acct.businessName || 'Tourism Guide',
+    accountType: acct.accountType || 'solo',
+    workspaceId: acct.workspaceId,
+    quickPin: String(quickPin || acct.quickPin || '1234').trim(),
+    verifiedAt: now,
+    expiresAt: now + MONTHLY_AUTH_TTL_MS
+  };
+  try {
+    localStorage.setItem(TRUSTED_DEVICE_KEY, JSON.stringify(payload));
+  } catch {}
+}
+
+function getTrustedDevice() {
+  try {
+    const raw = localStorage.getItem(TRUSTED_DEVICE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data?.workspaceId || !data?.expiresAt) return null;
+    const msLeft = data.expiresAt - Date.now();
+    return {
+      ...data,
+      expired: msLeft <= 0,
+      daysLeft: Math.max(0, Math.ceil(msLeft / (24 * 60 * 60 * 1000)))
+    };
+  } catch {
+    return null;
+  }
+}
+
+function clearTrustedDevice() {
+  try { localStorage.removeItem(TRUSTED_DEVICE_KEY); } catch {}
+}
+
+async function unlockWithQuickPin(pin) {
+  const td = getTrustedDevice();
+  if (!td) throw new Error('No saved account on this device. Please sign in with email.');
+  if (td.expired) {
+    clearTrustedDevice();
+    throw new Error('30-day verification expired. Please sign in with email & password.');
+  }
+
+  // Load workspace from local scoped storage first, then refresh from Supabase if online
+  let loadedState = null;
+  const localRaw = localStorage.getItem(`${STORAGE_KEY_PREFIX}${td.workspaceId}`);
+  if (localRaw) {
+    try { loadedState = normalizeBackupData(JSON.parse(localRaw)); } catch {}
+  }
+
+  try {
+    const sb = await ensureSupabaseClient();
+    const { data, error } = await sb
+      .from('golanka_sync')
+      .select('payload')
+      .eq('id', td.workspaceId)
+      .maybeSingle();
+    if (!error && data?.payload) {
+      loadedState = normalizeBackupData(data.payload);
+    }
+  } catch {}
+
+  const expectedPin = String(loadedState?.settings?.quickPin || td.quickPin || '1234').trim();
+  if (String(pin || '').trim() !== expectedPin) {
+    throw new Error('Incorrect PIN. Please try again.');
+  }
+
+  if (!loadedState) {
+    loadedState = defaultState();
+    loadedState.settings.companyName = td.businessName || 'Tourism Guide';
+  }
+  loadedState.settings.accountType = td.accountType;
+  loadedState.settings.ownerEmail = td.email;
+  loadedState.settings.ownerName = td.fullName;
+  loadedState.settings.syncRoom = td.workspaceId;
+  loadedState.settings.quickPin = expectedPin;
+  loadedState.settings.syncEnabled = true;
+
+  window.AppState = loadedState;
+  setAuthSession('admin', null, {
+    accountType: td.accountType,
+    email: td.email,
+    ownerName: td.fullName,
+    workspaceId: td.workspaceId
+  });
+  return td;
+}
+
+async function updateQuickPin(newPin) {
+  const clean = String(newPin || '').replace(/\D/g, '');
+  if (clean.length !== 4) throw new Error('Quick PIN must be 4 digits.');
+  window.AppState.settings.quickPin = clean;
+  saveState();
+
+  const td = getTrustedDevice();
+  if (td && td.workspaceId === window.AppState.settings.syncRoom) {
+    td.quickPin = clean;
+    try { localStorage.setItem(TRUSTED_DEVICE_KEY, JSON.stringify(td)); } catch {}
+  }
+
+  const auth = getAuthSession();
+  if (auth?.email) {
+    try {
+      const { acctKey } = await getAccountKey(auth.email);
+      const acct = await fetchAccountRecord(acctKey);
+      if (acct) {
+        acct.quickPin = clean;
+        saveLocalAccountCache(acctKey, acct);
+        const sb = await ensureSupabaseClient();
+        await sb.from('golanka_sync').upsert({
+          id: acctKey,
+          payload: acct,
+          updated_at: Date.now(),
+          updated_by: DEVICE_ID
+        }, { onConflict: 'id' });
+      }
+    } catch {}
+  }
+  return true;
+}
+
+async function loadCompanyDriversByEmail(companyEmail) {
+  const { normEmail, acctKey } = await getAccountKey(companyEmail);
+  if (!normEmail || !normEmail.includes('@')) throw new Error('Enter a valid Company Email.');
+  const acct = await fetchAccountRecord(acctKey);
+  if (!acct) throw new Error('Company account not found.');
+  if (acct.accountType === 'solo') throw new Error('This is a Solo account. Driver login is only for Company accounts.');
+
+  let wsState = null;
+  try {
+    const sb = await ensureSupabaseClient();
+    const { data, error } = await sb
+      .from('golanka_sync')
+      .select('payload')
+      .eq('id', acct.workspaceId)
+      .maybeSingle();
+    if (!error && data?.payload) wsState = normalizeBackupData(data.payload);
+  } catch {}
+  if (!wsState) {
+    const localRaw = localStorage.getItem(`${STORAGE_KEY_PREFIX}${acct.workspaceId}`);
+    if (localRaw) {
+      try { wsState = normalizeBackupData(JSON.parse(localRaw)); } catch {}
+    }
+  }
+  const drivers = wsState?.settings?.driverNames || [];
+  return { acct, wsState, drivers };
+}
+
+async function loginDriverWithCompanyEmail(companyEmail, driverName, pin) {
+  const { acct, wsState } = await loadCompanyDriversByEmail(companyEmail);
+  if (!wsState) throw new Error('Company workspace not synced yet. Ask your Company Admin to sign in once.');
+  if (!(wsState.settings?.driverNames || []).includes(driverName)) {
+    throw new Error('Driver not found in this company.');
+  }
+  const expectedPin = String((wsState.settings?.driverPins || {})[driverName] || '1234').trim();
+  if (String(pin || '').trim() !== expectedPin) {
+    throw new Error(`Invalid PIN for ${driverName}`);
+  }
+
+  wsState.settings.accountType = 'company';
+  wsState.settings.ownerEmail = acct.email;
+  wsState.settings.ownerName = acct.fullName;
+  wsState.settings.syncRoom = acct.workspaceId;
+  window.AppState = wsState;
+
+  setAuthSession('guide', driverName, {
+    accountType: 'company',
+    email: acct.email,
+    ownerName: acct.fullName,
+    workspaceId: acct.workspaceId
+  });
+  localStorage.setItem('tg_last_company_email', acct.email);
+  return { acct, driverName };
+}
+
+async function sendPasswordResetOtp(email) {
+  const { normEmail, acctKey } = await getAccountKey(email);
+  if (!normEmail || !normEmail.includes('@')) throw new Error('Please enter a valid email address.');
+
+  const acct = await fetchAccountRecord(acctKey);
+  if (!acct) throw new Error('No account found for this email.');
+
+  const sb = await ensureSupabaseClient();
+  const { error } = await sb.auth.signInWithOtp({
+    email: normEmail,
+    options: { shouldCreateUser: true }
+  });
+  if (error) throw new Error(error.message || 'Failed to send reset OTP.');
+  return true;
+}
+
+async function verifyOtpAndResetPassword({ email, otpCode, newPassword, newQuickPin = '' }) {
+  const { normEmail, acctKey } = await getAccountKey(email);
+  const token = String(otpCode || '').trim();
+  if (!token || token.length < 6) throw new Error('Please enter the 6-digit OTP code from your email.');
+  if (!newPassword || newPassword.length < 6) throw new Error('New password must be at least 6 characters.');
+
+  const cleanPin = String(newQuickPin || '').replace(/\D/g, '');
+  if (cleanPin && cleanPin.length !== 4) throw new Error('Quick PIN must be 4 digits.');
+
+  const sb = await ensureSupabaseClient();
+  const { error } = await sb.auth.verifyOtp({
+    email: normEmail,
+    token,
+    type: 'email'
+  });
+  if (error) throw new Error(error.message || 'Invalid or expired OTP code.');
+
+  const acct = await fetchAccountRecord(acctKey);
+  if (!acct) throw new Error('Account record not found.');
+
+  acct.passwordHash = await hashPassword(newPassword);
+  if (cleanPin) acct.quickPin = cleanPin;
+  saveLocalAccountCache(acctKey, acct);
+
+  try {
+    await sb.from('golanka_sync').upsert({
+      id: acctKey,
+      payload: acct,
+      updated_at: Date.now(),
+      updated_by: DEVICE_ID
+    }, { onConflict: 'id' });
+  } catch {}
+
+  const td = getTrustedDevice();
+  if (td && td.email === normEmail && cleanPin) {
+    td.quickPin = cleanPin;
+    try { localStorage.setItem(TRUSTED_DEVICE_KEY, JSON.stringify(td)); } catch {}
+  }
+
+  return true;
+}
+
+async function changeAccountPassword(currentPassword, newPassword) {
+  const auth = getAuthSession();
+  if (!auth?.email) throw new Error('No email account signed in.');
+  if (!newPassword || newPassword.length < 6) throw new Error('New password must be at least 6 characters.');
+  const { acctKey } = await getAccountKey(auth.email);
+  const acct = await fetchAccountRecord(acctKey);
+  if (!acct) throw new Error('Account record not found.');
+  const ok = await verifyPassword(currentPassword, acct.passwordHash);
+  if (!ok) throw new Error('Current password is incorrect.');
+  acct.passwordHash = await hashPassword(newPassword);
+  saveLocalAccountCache(acctKey, acct);
+  try {
+    const sb = await ensureSupabaseClient();
+    await sb.from('golanka_sync').upsert({
+      id: acctKey,
+      payload: acct,
+      updated_at: Date.now(),
+      updated_by: DEVICE_ID
+    }, { onConflict: 'id' });
+  } catch {}
+  return true;
+}
+
+async function switchAccountType(newType) {
+  if (!['solo', 'company'].includes(newType)) return;
+  const auth = getAuthSession();
+  if (!auth?.email) return;
+  const { acctKey } = await getAccountKey(auth.email);
+  const acct = await fetchAccountRecord(acctKey);
+  if (acct) {
+    acct.accountType = newType;
+    saveLocalAccountCache(acctKey, acct);
+    try {
+      const sb = await ensureSupabaseClient();
+      await sb.from('golanka_sync').upsert({
+        id: acctKey,
+        payload: acct,
+        updated_at: Date.now(),
+        updated_by: DEVICE_ID
+      }, { onConflict: 'id' });
+    } catch {}
+  }
+  window.AppState.settings.accountType = newType;
+  setAuthSession(auth.role, auth.driverName, { accountType: newType });
 }
 
 /* ============ 3-WRONG-PIN 30s LOCKOUT ============ */

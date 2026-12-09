@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Settings — GoLanka Travels</title>
+  <title>Settings — Tourism Guide</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/images/app-icon-192.png" />
   <link rel="apple-touch-icon" href="assets/images/app-icon.png" />
@@ -26,6 +26,7 @@
     <!-- 8-Tab Admin Strip -->
     <div id="set-tabs-bar" class="hidden soft-pill p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full animate-fade-up stagger-1">
       <button onclick="setTab('general')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="general">⚙️ General</button>
+      <button onclick="setTab('drivers')" id="set-tab-drivers" class="set-tab hidden px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="drivers">🧑‍✈️ Drivers</button>
       <button onclick="setTab('company')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="company">🏢 Company</button>
       <button onclick="setTab('theme')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="theme">🎨 Theme</button>
       <button onclick="setTab('locations')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="locations">📍 Locations</button>
@@ -87,6 +88,7 @@
       }
 
       if (activeTab === 'general') {
+        const solo = isSoloAccount();
         box.innerHTML = `
           <div class="soft-card p-6 space-y-5 text-sm">
             <h2 class="font-display font-bold text-lg">⚙️ General &amp; Testing Tools</h2>
@@ -99,10 +101,11 @@
                 <span class="font-semibold">Surprise Audit Days</span>
                 <input type="checkbox" ${s.auditEnabled?'checked':''} onchange="sBool('auditEnabled',this.checked)" class="w-4 h-4 accent-blue-600" />
               </label>
-              <label class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 cursor-pointer">
-                <span class="font-semibold">Allow Guides to Edit Past Days</span>
-                <input type="checkbox" ${s.allowPastDaysEdit?'checked':''} onchange="sBool('allowPastDaysEdit',this.checked)" class="w-4 h-4 accent-blue-600" />
-              </label>
+              ${solo ? '' : `
+                <label class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 cursor-pointer">
+                  <span class="font-semibold">Allow Guides to Edit Past Days</span>
+                  <input type="checkbox" ${s.allowPastDaysEdit?'checked':''} onchange="sBool('allowPastDaysEdit',this.checked)" class="w-4 h-4 accent-blue-600" />
+                </label>`}
               <label class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 cursor-pointer">
                 <span class="font-semibold">Meal Cost Control</span>
                 <input type="checkbox" ${s.costControlEnabled?'checked':''} onchange="sBool('costControlEnabled',this.checked)" class="w-4 h-4 accent-blue-600" />
@@ -112,6 +115,44 @@
               <div><label class="text-xs font-semibold text-slate-500">Meal Warn (Rs.)</label><input type="number" value="${s.mealBudget}" onchange="sNum('mealBudget',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
               <div><label class="text-xs font-semibold text-slate-500">Meal Approval (Rs.)</label><input type="number" value="${s.mealApprovalLimit}" onchange="sNum('mealApprovalLimit',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
               <div><label class="text-xs font-semibold text-slate-500">🧪 Test Date Override</label><input type="date" value="${s.testDate||''}" onchange="sStr('testDate',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+            </div>
+          </div>`;
+      }
+
+      else if (activeTab === 'drivers') {
+        if (isSoloAccount()) { setTab('general'); return; }
+        const drivers = s.driverNames || [];
+        box.innerHTML = `
+          <div id="drivers-card" class="soft-card p-6 space-y-5 text-sm">
+            <div>
+              <h2 class="font-display font-bold text-lg">🧑‍✈️ Company Drivers &amp; Guide PINs</h2>
+              <p class="text-xs text-slate-500">Add drivers so they can be assigned to tours and sign in with your Company Email + their 4-digit PIN.</p>
+            </div>
+
+            <form onsubmit="addDriverForm(event)" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 grid sm:grid-cols-12 gap-3 items-end">
+              <div class="sm:col-span-6">
+                <label class="text-xs font-semibold text-slate-500">Driver Full Name</label>
+                <input id="new-drv-name" type="text" required placeholder="e.g. Kasun Perera" class="w-full mt-1 px-3 py-2 rounded-xl border dark:bg-slate-900 dark:border-slate-700" />
+              </div>
+              <div class="sm:col-span-3">
+                <label class="text-xs font-semibold text-slate-500">4-Digit PIN</label>
+                <input id="new-drv-pin" type="tel" maxlength="4" pattern="[0-9]{4}" required value="1234" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-900 dark:border-slate-700" />
+              </div>
+              <div class="sm:col-span-3">
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">+ Add Driver</button>
+              </div>
+            </form>
+
+            <div class="space-y-2.5">
+              ${drivers.length === 0 ? '<p class="text-xs text-slate-500">No drivers added yet. Use the form above to add your first driver.</p>' : drivers.map((n, idx) => `
+                <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 text-xs">
+                  <div class="font-bold text-sm">${n}</div>
+                  <div class="flex items-center gap-2">
+                    <label class="text-slate-400">PIN:</label>
+                    <input value="${(s.driverPins||{})[n]||'1234'}" maxlength="4" onchange="setGuidePin('${n}',this.value)" class="w-20 px-2.5 py-1.5 rounded-lg border font-mono-num dark:bg-slate-900 dark:border-slate-700" />
+                    <button type="button" onclick="removeDriver(${idx})" class="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 font-bold hover:bg-rose-100">Remove</button>
+                  </div>
+                </div>`).join('')}
             </div>
           </div>`;
       }
@@ -134,7 +175,7 @@
               <div><label class="text-xs font-semibold text-slate-500">Lease Months Left</label><input type="number" value="${s.leaseMonthsRemaining}" onchange="sNum('leaseMonthsRemaining',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
               <div><label class="text-xs font-semibold text-slate-500">Last Service KM</label><input type="number" value="${s.lastServiceKm}" onchange="sNum('lastServiceKm',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
               <div><label class="text-xs font-semibold text-slate-500">Admin Monthly Target</label><input type="number" value="${s.monthlyTargetAdmin}" onchange="sNum('monthlyTargetAdmin',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
-              <div><label class="text-xs font-semibold text-slate-500">Guide Monthly Target</label><input type="number" value="${s.monthlyTargetGuide}" onchange="sNum('monthlyTargetGuide',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+              ${isSoloAccount() ? '' : `<div><label class="text-xs font-semibold text-slate-500">Guide Monthly Target</label><input type="number" value="${s.monthlyTargetGuide}" onchange="sNum('monthlyTargetGuide',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>`}
             </div>
           </div>`;
       }
@@ -179,68 +220,77 @@
       }
 
       else if (activeTab === 'security') {
+        const solo = isSoloAccount();
         box.innerHTML = `
-          <div class="soft-card p-6 space-y-5 text-sm">
-            <h2 class="font-display font-bold text-lg">🔒 Passwords, PINs &amp; Guide Access</h2>
-            <div class="grid sm:grid-cols-2 gap-4">
-              <div><label class="text-xs font-semibold text-slate-500">Admin Password</label><input value="${s.adminPassword}" onchange="sStr('adminPassword',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
-              <div><label class="text-xs font-semibold text-slate-500">Payment PIN</label><input value="${s.paymentPin}" onchange="sStr('paymentPin',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
-              <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 cursor-pointer"><span class="text-xs font-bold">Allow Guide Backup</span><input type="checkbox" ${s.driverBackupAllowed?'checked':''} onchange="sBool('driverBackupAllowed',this.checked)" class="w-4 h-4 accent-blue-600" /></label>
-              <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 cursor-pointer"><span class="text-xs font-bold">Allow Guide Restore</span><input type="checkbox" ${s.driverRestoreAllowed?'checked':''} onchange="sBool('driverRestoreAllowed',this.checked)" class="w-4 h-4 accent-blue-600" /></label>
+          <div class="space-y-5">
+            <div class="soft-card p-6 space-y-4 text-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="font-display font-bold text-lg">👤 Account &amp; Plan</h2>
+                  <p class="text-xs text-slate-500">Private workspace for <b>${auth.email || s.ownerEmail || 'Owner'}</b></p>
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-bold ${solo ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-800'}">
+                  ${solo ? '🧳 Solo Account' : '🏢 Company Account'}
+                </span>
+              </div>
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div>
+                  <div class="font-bold">${solo ? 'Solo Mode (No Driver Details)' : 'Company Mode (Drivers Enabled)'}</div>
+                  <div class="text-slate-500">${solo ? 'Upgrade to Company anytime if you want to add & manage drivers.' : 'You can add drivers and assign tours in the Drivers tab.'}</div>
+                </div>
+                <button type="button" onclick="handleSwitchAccountType('${solo ? 'company' : 'solo'}')" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 text-white font-bold">
+                  Switch to ${solo ? 'Company' : 'Solo'}
+                </button>
+              </div>
+              <form onsubmit="handleChangeQuickPin(event)" class="grid sm:grid-cols-3 gap-3 pt-2 border-t dark:border-slate-800 items-end">
+                <div>
+                  <label class="text-xs font-semibold text-slate-500">Quick Unlock PIN (4 Digits)</label>
+                  <input id="qp-set-input" type="tel" maxlength="4" pattern="[0-9]{4}" required value="${s.quickPin||'1234'}" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
+                </div>
+                <div class="text-xs text-slate-500 pb-2">
+                  Used to unlock without email for 30 days.
+                </div>
+                <button type="submit" class="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Save Quick PIN</button>
+              </form>
+              <form onsubmit="handleChangePw(event)" class="grid sm:grid-cols-3 gap-3 pt-2 border-t dark:border-slate-800 items-end">
+                <div><label class="text-xs font-semibold text-slate-500">Current Password</label><input id="cp-old" type="password" required class="w-full mt-1 px-3 py-2 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
+                <div><label class="text-xs font-semibold text-slate-500">New Password</label><input id="cp-new" type="password" required minlength="6" class="w-full mt-1 px-3 py-2 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
+                <button type="submit" class="py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Update Password</button>
+              </form>
             </div>
-            <div class="space-y-2 pt-2 border-t dark:border-slate-800">
-              <div class="flex items-center justify-between"><span class="text-xs font-bold uppercase text-slate-400">Guide PINs</span><button onclick="addGuide()" class="px-3 py-1 rounded-xl bg-blue-600 text-white text-xs font-bold">+ Add Guide</button></div>
-              ${(s.driverNames||[]).map(n => `
-                <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 text-xs">
-                  <span class="font-bold">${n}</span>
-                  <input value="${(s.driverPins||{})[n]||'1234'}" onchange="setGuidePin('${n}',this.value)" class="w-24 px-2.5 py-1 rounded-lg border font-mono-num dark:bg-slate-900" />
-                </div>`).join('')}
-            </div>
+
+            ${solo ? '' : `
+              <div class="soft-card p-6 space-y-5 text-sm">
+                <h2 class="font-display font-bold text-lg">🔒 Driver Access &amp; Payment PIN</h2>
+                <div class="grid sm:grid-cols-2 gap-4">
+                  <div><label class="text-xs font-semibold text-slate-500">Payment PIN</label><input value="${s.paymentPin}" onchange="sStr('paymentPin',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+                  <div class="hidden sm:block"></div>
+                  <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 cursor-pointer"><span class="text-xs font-bold">Allow Guide Backup</span><input type="checkbox" ${s.driverBackupAllowed?'checked':''} onchange="sBool('driverBackupAllowed',this.checked)" class="w-4 h-4 accent-blue-600" /></label>
+                  <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 cursor-pointer"><span class="text-xs font-bold">Allow Guide Restore</span><input type="checkbox" ${s.driverRestoreAllowed?'checked':''} onchange="sBool('driverRestoreAllowed',this.checked)" class="w-4 h-4 accent-blue-600" /></label>
+                </div>
+              </div>`}
           </div>`;
       }
 
       else if (activeTab === 'backup') {
-        const sqlSetup = `create table if not exists public.golanka_sync (\n  id text primary key,\n  payload jsonb not null,\n  updated_at bigint not null,\n  updated_by text\n);\n\ngrant all on table public.golanka_sync to anon, authenticated;\n\nalter table public.golanka_sync enable row level security;\n\ndrop policy if exists "Allow public read write" on public.golanka_sync;\ncreate policy "Allow public read write" on public.golanka_sync\n  for all using (true) with check (true);\n\nalter publication supabase_realtime add table public.golanka_sync;`;
         box.innerHTML = `
           <div class="soft-card p-4 sm:p-6 space-y-5 text-sm">
-            <h2 class="font-display font-bold text-lg">⚡ Supabase Real-Time Sync &amp; Backup</h2>
+            <h2 class="font-display font-bold text-lg">⚡ Cloud Sync &amp; Private Backup</h2>
             <div class="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
               <div>
-                <div class="font-bold">Real-Time API Sync</div>
+                <div class="font-bold">Private Real-Time Cloud Sync</div>
                 <div class="text-xs text-slate-500">Status: <b id="set-sync-status">${window.SyncStatus}</b>${window.SyncError ? ` <span class="text-rose-500">(${window.SyncError})</span>` : ''}</div>
               </div>
               <input type="checkbox" ${s.syncEnabled?'checked':''} onchange="sBool('syncEnabled',this.checked);initRealtimeSync();" class="w-5 h-5 accent-emerald-500" />
             </div>
-            <div class="grid sm:grid-cols-2 gap-3">
-              <div>
-                <label class="text-xs font-semibold text-slate-500">Supabase Project URL</label>
-                <input value="${s.supabaseUrl||''}" placeholder="https://xxxx.supabase.co" onchange="sStr('supabaseUrl',this.value)" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num text-xs dark:bg-slate-800 dark:border-slate-700" />
-              </div>
-              <div>
-                <label class="text-xs font-semibold text-slate-500">Sync Room ID</label>
-                <input value="${s.syncRoom||'golanka-tours'}" placeholder="golanka-tours" onchange="sStr('syncRoom',this.value)" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num text-xs dark:bg-slate-800 dark:border-slate-700" />
-              </div>
-            </div>
-            <div>
-              <label class="text-xs font-semibold text-slate-500">Supabase Anon Key</label>
-              <input value="${s.supabaseKey||''}" placeholder="eyJhbGciOi..." onchange="sStr('supabaseKey',this.value)" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num text-xs dark:bg-slate-800 dark:border-slate-700" />
-            </div>
             <div class="flex flex-wrap gap-2">
-              <button onclick="initRealtimeSync().then(()=>pushRealtimeSync()).then(()=>showToast('Synced!','success'))" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">🔄 Connect &amp; Sync Now</button>
+              <button onclick="initRealtimeSync().then(()=>pushRealtimeSync()).then(()=>showToast('Synced!','success'))" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">🔄 Sync Now</button>
             </div>
-
-            <details class="rounded-2xl bg-slate-50 dark:bg-slate-800/50 p-4 text-xs">
-              <summary class="font-bold cursor-pointer">📋 1-Time Supabase SQL Setup (Tap to view)</summary>
-              <p class="text-slate-500 mt-2 mb-2">Paste this in your Supabase Dashboard → <b>SQL Editor</b> → Run once:</p>
-              <pre class="p-3 rounded-xl bg-slate-900 text-emerald-300 overflow-x-auto text-[11px] font-mono-num">${sqlSetup}</pre>
-            </details>
-
             <div class="flex flex-wrap gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
               <button onclick="exportBackup()" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">⬇ Export JSON Backup</button>
               <button onclick="document.getElementById('adm-imp').click()" class="px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">📤 Import JSON Backup</button>
               <input id="adm-imp" type="file" accept=".json" class="hidden" onchange="importBackup(this)" />
-              <button onclick="restoreEmbeddedHistory()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">📥 Restore History Backup</button>
-              <button onclick="resetDemo()" class="px-4 py-2.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">↺ Load Demo Data</button>
+              <button onclick="restoreGoLankaBackup()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">📥 Restore GoLanka Backup</button>
             </div>
           </div>`;
       }
@@ -267,8 +317,62 @@
     function sBool(k, v) { window.AppState.settings[k] = v; saveState(); showToast('Saved!', 'success'); }
     function sNum(k, v) { window.AppState.settings[k] = Number(v)||0; saveState(); showToast('Saved!', 'success'); }
     function sStr(k, v) { window.AppState.settings[k] = v.trim(); saveState(); showToast('Saved!', 'success'); }
-    function setGuidePin(n, v) { window.AppState.settings.driverPins[n] = v.trim(); saveState(); showToast(`PIN updated for ${n}`, 'success'); }
-    function addGuide() { const n = prompt('New Guide Full Name:'); if(!n) return; window.AppState.settings.driverNames.push(n.trim()); window.AppState.settings.driverPins[n.trim()]='1234'; saveState(); renderSettings(); }
+    function setGuidePin(n, v) {
+      window.AppState.settings.driverPins = window.AppState.settings.driverPins || {};
+      window.AppState.settings.driverPins[n] = v.trim();
+      saveState();
+      showToast(`PIN updated for ${n}`, 'success');
+    }
+    function addDriverForm(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-drv-name').value.trim();
+      const pin = document.getElementById('new-drv-pin').value.trim() || '1234';
+      if (!name) return;
+      window.AppState.settings.driverNames = window.AppState.settings.driverNames || [];
+      window.AppState.settings.driverPins = window.AppState.settings.driverPins || {};
+      if (window.AppState.settings.driverNames.includes(name)) {
+        return showToast('Driver already exists!', 'warning');
+      }
+      window.AppState.settings.driverNames.push(name);
+      window.AppState.settings.driverPins[name] = pin;
+      saveState();
+      renderSettings();
+      showToast(`Driver ${name} added!`, 'success');
+    }
+    function removeDriver(idx) {
+      const names = window.AppState.settings.driverNames || [];
+      const name = names[idx];
+      if (!name || !confirm(`Remove driver ${name}?`)) return;
+      names.splice(idx, 1);
+      if (window.AppState.settings.driverPins) delete window.AppState.settings.driverPins[name];
+      saveState();
+      renderSettings();
+      showToast(`Removed ${name}`, 'info');
+    }
+    async function handleSwitchAccountType(newType) {
+      if (!confirm(`Switch account mode to ${newType.toUpperCase()}?`)) return;
+      await switchAccountType(newType);
+      window.location.reload();
+    }
+    async function handleChangeQuickPin(e) {
+      e.preventDefault();
+      try {
+        await updateQuickPin(document.getElementById('qp-set-input').value);
+        showToast('Quick Unlock PIN updated!', 'success');
+      } catch (err) {
+        showToast(err.message || 'Invalid PIN', 'error');
+      }
+    }
+    async function handleChangePw(e) {
+      e.preventDefault();
+      try {
+        await changeAccountPassword(document.getElementById('cp-old').value, document.getElementById('cp-new').value);
+        e.target.reset();
+        showToast('Password updated!', 'success');
+      } catch (err) {
+        showToast(err.message || 'Failed to update password', 'error');
+      }
+    }
     function addCat(key, inpId) { const v = document.getElementById(inpId).value.trim(); if(!v) return; window.AppState.settings[key].push(v); saveState(); renderSettings(); }
     function rmCat(key, idx) { window.AppState.settings[key].splice(idx,1); saveState(); renderSettings(); }
     function verifyHandoverPassword(t) {
@@ -294,6 +398,30 @@
       window.AppState.tours = window.AppState.tours.filter(x => x.id !== id); saveState(); renderSettings(); showToast('Tour deleted', 'warning');
     }
 
+    function restoreGoLankaBackup() {
+      if (!window.GOLANKA_HISTORY_BACKUP) return showToast('GoLanka backup file not found.', 'error');
+      const pw = prompt('Enter GoLanka Admin Passcode to restore your GoLanka backup:');
+      if (pw === null) return;
+      const expected = String(window.GOLANKA_HISTORY_BACKUP?.settings?.adminPassword || '').trim();
+      if (expected && pw.trim() !== expected) {
+        return showToast('Incorrect GoLanka passcode!', 'error');
+      }
+      const curQuickPin = window.AppState?.settings?.quickPin || '1234';
+      const curCompanyName = window.AppState?.settings?.companyName || 'Tourism Guide';
+      const restored = normalizeBackupData(window.GOLANKA_HISTORY_BACKUP);
+      // Keep strictly isolated inside the current user's private workspace
+      restored.settings.syncRoom = auth.workspaceId;
+      restored.settings.accountType = auth.accountType;
+      restored.settings.ownerEmail = auth.email;
+      restored.settings.ownerName = auth.ownerName;
+      restored.settings.quickPin = curQuickPin;
+      restored.settings.companyName = curCompanyName;
+      restored.settings.syncEnabled = true;
+      window.AppState = restored;
+      saveState();
+      renderSettings();
+      showToast(`GoLanka backup restored (${window.AppState.tours.length} tours) into your private workspace!`, 'success');
+    }
     function exportBackup() {
       const blob = new Blob([JSON.stringify(window.AppState, null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `golanka-backup-${todayStr()}.json`; a.click();
@@ -302,19 +430,22 @@
       const file = inp.files[0]; if (!file) return;
       const r = new FileReader();
       r.onload = () => {
-        try { window.AppState = normalizeBackupData(JSON.parse(r.result)); saveState(); renderSettings(); showToast('Backup restored!', 'success'); }
+        try {
+          const restored = normalizeBackupData(JSON.parse(r.result));
+          // Preserve strict tenant isolation
+          restored.settings.syncRoom = auth.workspaceId;
+          restored.settings.accountType = auth.accountType;
+          restored.settings.ownerEmail = auth.email;
+          restored.settings.ownerName = auth.ownerName;
+          window.AppState = restored;
+          saveState();
+          renderSettings();
+          showToast('Backup restored!', 'success');
+        }
         catch { showToast('Invalid JSON backup file!', 'error'); }
       };
       r.readAsText(file);
     }
-    function restoreEmbeddedHistory() {
-      if (!window.GOLANKA_HISTORY_BACKUP) return;
-      window.AppState = normalizeBackupData(window.GOLANKA_HISTORY_BACKUP);
-      saveState();
-      renderSettings();
-      showToast(`History restored (${window.AppState.tours.length} tours)!`, 'success');
-    }
-    function resetDemo() { if(!confirm('Replace current data with Sri Lanka demo tours?')) return; seedDemoData(); renderSettings(); showToast('Demo data loaded!', 'info'); }
 
     window.addEventListener('golanka-sync-update', () => {
       const el = document.getElementById('set-sync-status');
@@ -327,7 +458,14 @@
       renderNavbar('settings');
       if (auth.role === 'admin') {
         document.getElementById('set-tabs-bar').classList.remove('hidden');
-        setTab('general');
+        if (!isSoloAccount()) {
+          document.getElementById('set-tab-drivers')?.classList.remove('hidden');
+        }
+        if (window.location.hash === '#drivers-card' && !isSoloAccount()) {
+          setTab('drivers');
+        } else {
+          setTab('general');
+        }
       } else {
         renderSettings();
       }

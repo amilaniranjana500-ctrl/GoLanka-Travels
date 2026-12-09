@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GoLanka Travels — Shared UI Shell, Navbar, Toasts, Modals & Theme
+   Tourism Guide — Shared UI Shell, Navbar, Toasts, Modals & Theme
    ========================================================================== */
 
 function applyTheme() {
@@ -111,10 +111,11 @@ function renderNavbar(activePage) {
   const navContainer = document.getElementById('app-navbar');
   if (!navContainer) return;
 
-  const companyName = window.AppState.settings.companyName || 'GoLanka Travels';
+  const companyName = window.AppState.settings.companyName || 'Tourism Guide';
   const themeIcon = window.AppState.settings.theme === 'dark' ? '☀️' : '🌙';
+  const soloMode = typeof isSoloAccount === 'function' && isSoloAccount();
   const roleBadge = isAdmin
-    ? '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">Admin</span>'
+    ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold ${soloMode ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'}">${soloMode ? 'Solo Admin' : 'Company Admin'}</span>`
     : `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">Guide: ${auth.driverName}</span>`;
 
   navContainer.innerHTML = `
@@ -284,22 +285,102 @@ function checkHousekeepingReminders() {
   }
 }
 
-/* Driver Accommodation Contacts Modal (SLTCU Directory) */
+/* Driver Accommodation Contacts Modal (SLTCU Directory + Room Prices) */
+function getMergedAccommodations() {
+  const base = (window.DRIVER_ACCOMMODATIONS || []).map(g => ({
+    city: g.city,
+    contacts: [...(g.contacts || [])]
+  }));
+  const custom = window.AppState?.settings?.customRooms || [];
+  for (const r of custom) {
+    const cityUpper = (r.city || 'OTHER').trim().toUpperCase();
+    let group = base.find(g => g.city.toUpperCase() === cityUpper);
+    if (!group) {
+      group = { city: cityUpper, contacts: [] };
+      base.unshift(group);
+    }
+    group.contacts.unshift({ phone: r.phone, note: r.note || '', customPrice: r.price || '' });
+  }
+  return base;
+}
+
+function saveRoomPrice(key, val) {
+  if (!window.AppState?.settings) return;
+  window.AppState.settings.roomPrices = window.AppState.settings.roomPrices || {};
+  const cleaned = String(val || '').replace(/[^\d]/g, '');
+  if (cleaned) window.AppState.settings.roomPrices[key] = Number(cleaned);
+  else delete window.AppState.settings.roomPrices[key];
+  saveState();
+  showToast('Room price saved!', 'success');
+}
+
+function addCustomRoom(e) {
+  e.preventDefault();
+  const city = document.getElementById('acc-add-city').value.trim().toUpperCase();
+  const phone = document.getElementById('acc-add-phone').value.trim();
+  const note = document.getElementById('acc-add-note').value.trim();
+  const price = document.getElementById('acc-add-price').value.trim();
+  if (!city) return showToast('Please enter a city/location name.', 'error');
+  if (!/^0\d{9}$/.test(phone)) {
+    return showToast('Invalid phone! Must be 10 digits starting with 0 (e.g. 0771234567).', 'error');
+  }
+
+  window.AppState.settings.customRooms = window.AppState.settings.customRooms || [];
+  const existingList = getMergedAccommodations().find(g => g.city.toUpperCase() === city)?.contacts || [];
+  if (existingList.some(c => c.phone === phone)) {
+    return showToast('This phone number is already listed in ' + city, 'warning');
+  }
+
+  window.AppState.settings.customRooms.push({ city, phone, note, price });
+  if (price) {
+    window.AppState.settings.roomPrices = window.AppState.settings.roomPrices || {};
+    window.AppState.settings.roomPrices[`${city}::${phone}`] = Number(price) || 0;
+  }
+  saveState();
+  e.target.reset();
+  renderAccommodationList(document.getElementById('acc-search')?.value || '');
+  showToast('Driver room added!', 'success');
+}
+
+function prefillAddRoomCity(city) {
+  const details = document.getElementById('acc-add-details');
+  const cityInp = document.getElementById('acc-add-city');
+  const phoneInp = document.getElementById('acc-add-phone');
+  if (details) details.open = true;
+  if (cityInp) cityInp.value = city;
+  if (phoneInp) phoneInp.focus();
+}
+
 function openAccommodationModal(prefillLocation = '') {
-  const list = window.DRIVER_ACCOMMODATIONS || [];
+  const list = getMergedAccommodations();
   // Extract first word / city hint from e.g. "Ella, Sri Lanka" -> "Ella"
   const hint = String(prefillLocation || '').split(',')[0].trim();
   const initialQuery = list.some(g => g.city.toLowerCase().includes(hint.toLowerCase()) && hint.length >= 3) ? hint : '';
 
   openModal('🚖 Driver Accommodation Contacts', `
     <div class="space-y-3 text-sm">
-      <div class="text-[11px] text-slate-400 font-semibold">Prepared by SLTCU • Tap any number to call</div>
+      <div class="text-[11px] text-slate-400 font-semibold">Prepared by SLTCU • Enter room prices &amp; tap Call to dial</div>
       <div class="flex gap-2">
         <input id="acc-search" type="search" value="${initialQuery.replace(/"/g, '&quot;')}" oninput="renderAccommodationList(this.value)" placeholder="Search location (e.g. Ella, Kandy, Galle)..."
           class="flex-1 px-3.5 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-sm" />
         <button type="button" onclick="document.getElementById('acc-search').value='';renderAccommodationList('');" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">All</button>
       </div>
-      <div id="acc-results" class="space-y-3 max-h-[58vh] overflow-y-auto pr-1"></div>
+      <details id="acc-add-details" class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700 p-3 text-xs">
+        <summary class="font-bold cursor-pointer text-blue-600 dark:text-blue-400">+ Add Driver Room / Phone Number</summary>
+        <form onsubmit="addCustomRoom(event)" class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3">
+          <input id="acc-add-city" required placeholder="City (e.g. ELLA)" class="px-2.5 py-2 rounded-xl border dark:bg-slate-900 dark:border-slate-700" />
+          <input id="acc-add-phone" type="tel" inputmode="numeric" pattern="0[0-9]{9}" maxlength="10" required
+            oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)"
+            placeholder="0771234567" title="10 digits starting with 0 (e.g. 0771234567)"
+            class="px-2.5 py-2 rounded-xl border font-mono-num dark:bg-slate-900 dark:border-slate-700" />
+          <input id="acc-add-note" placeholder="Room / Note" class="px-2.5 py-2 rounded-xl border dark:bg-slate-900 dark:border-slate-700" />
+          <div class="flex gap-1.5">
+            <input id="acc-add-price" type="number" min="0" placeholder="Price" class="w-full px-2.5 py-2 rounded-xl border font-mono-num dark:bg-slate-900 dark:border-slate-700" />
+            <button type="submit" class="px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold shrink-0">Add</button>
+          </div>
+        </form>
+      </details>
+      <div id="acc-results" class="space-y-3 max-h-[54vh] overflow-y-auto pr-1"></div>
     </div>
   `, 'max-w-xl');
 
@@ -310,7 +391,8 @@ function renderAccommodationList(query = '') {
   const box = document.getElementById('acc-results');
   if (!box) return;
   const q = query.trim().toLowerCase();
-  const list = (window.DRIVER_ACCOMMODATIONS || []).filter(g => {
+  const prices = window.AppState?.settings?.roomPrices || {};
+  const list = getMergedAccommodations().filter(g => {
     if (!q) return true;
     if (g.city.toLowerCase().includes(q)) return true;
     return g.contacts.some(c => (c.note || '').toLowerCase().includes(q) || c.phone.includes(q));
@@ -323,17 +405,31 @@ function renderAccommodationList(query = '') {
 
   box.innerHTML = list.map(g => `
     <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 p-3.5 space-y-2">
-      <div class="font-display font-extrabold text-xs uppercase tracking-wider text-blue-600 dark:text-blue-400">📍 ${g.city} (${g.contacts.length})</div>
+      <div class="flex items-center justify-between gap-2">
+        <div class="font-display font-extrabold text-xs uppercase tracking-wider text-blue-600 dark:text-blue-400">📍 ${g.city} (${g.contacts.length})</div>
+        <button type="button" onclick="prefillAddRoomCity('${g.city.replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 text-[10px] font-bold hover:bg-blue-100">+ Add Number</button>
+      </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        ${g.contacts.map(c => `
-          <a href="tel:${c.phone}" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700 hover:border-emerald-400 active:scale-[0.98] transition">
-            <div class="min-w-0">
+        ${g.contacts.map(c => {
+          const pKey = `${g.city}::${c.phone}`;
+          const savedPrice = prices[pKey] ?? c.customPrice ?? '';
+          return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700">
+            <div class="min-w-0 flex-1">
               <div class="font-mono-num font-bold text-xs text-slate-900 dark:text-white">📞 ${c.phone}</div>
               ${c.note ? `<div class="text-[11px] text-slate-500 truncate">${c.note}</div>` : ''}
             </div>
-            <span class="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold shrink-0">Call</span>
-          </a>
-        `).join('')}
+            <div class="flex items-center gap-1.5 shrink-0">
+              <div class="flex items-center bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-1.5 py-1">
+                <span class="text-[10px] text-slate-400 mr-1">Rs.</span>
+                <input type="number" min="0" inputmode="numeric" value="${savedPrice}" placeholder="Price"
+                  onchange="saveRoomPrice('${pKey.replace(/'/g, "\\'")}', this.value)"
+                  class="w-16 bg-transparent text-[11px] font-mono-num font-bold text-slate-900 dark:text-white focus:outline-none" />
+              </div>
+              <a href="tel:${c.phone}" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 text-[10px] font-bold">Call</a>
+            </div>
+          </div>`;
+        }).join('')}
       </div>
     </div>
   `).join('');

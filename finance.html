@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Finance — GoLanka Travels</title>
+  <title>Finance — Tourism Guide</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/images/app-icon-192.png" />
   <link rel="apple-touch-icon" href="assets/images/app-icon.png" />
@@ -21,7 +21,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-4 animate-fade-up">
       <div>
         <h1 class="font-display text-2xl sm:text-3xl font-extrabold">Finance &amp; Approvals</h1>
-        <p class="text-xs sm:text-sm text-slate-500">Approvals, income, guide expenses, vehicle &amp; monthly costs, and salary slips</p>
+        <p id="fin-sub" class="text-xs sm:text-sm text-slate-500">Approvals, income, guide expenses, vehicle &amp; monthly costs, and salary slips</p>
       </div>
       <button onclick="openAddVehicleCostModal()" class="w-full sm:w-auto px-4 py-2.5 rounded-full bg-blue-600 text-white text-xs font-bold shadow-sm">+ Log Vehicle / Admin Cost</button>
     </div>
@@ -29,12 +29,12 @@
     <!-- Finance Sub-Navigation -->
     <div class="soft-pill p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full animate-fade-up stagger-1">
       <button onclick="setFinTab('approvals')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="approvals">⏳ Approvals <span id="fin-pend-cnt" class="ml-1 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px]">0</span></button>
-      <button onclick="setFinTab('pettycash')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="pettycash">💵 Petty Cash</button>
+      <button onclick="setFinTab('pettycash')" class="fin-tab company-only-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="pettycash">💵 Petty Cash</button>
       <button onclick="setFinTab('income')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="income">💰 Income</button>
-      <button onclick="setFinTab('driver')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="driver">🧑‍✈️ Guide Expenses</button>
+      <button onclick="setFinTab('driver')" class="fin-tab company-only-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="driver">🧑‍✈️ Guide Expenses</button>
       <button onclick="setFinTab('vehicle')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="vehicle">🚐 Vehicle Expenses</button>
       <button onclick="setFinTab('monthly')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="monthly">📆 Monthly Expenses</button>
-      <button onclick="setFinTab('salary')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="salary">💵 Guide Salary</button>
+      <button onclick="setFinTab('salary')" class="fin-tab company-only-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="salary">💵 Guide Salary</button>
     </div>
 
     <section id="fin-content" class="animate-fade-up stagger-2"></section>
@@ -183,7 +183,7 @@
                   <summary class="flex flex-wrap items-center justify-between gap-3 cursor-pointer list-none">
                     <div>
                       <div class="font-display font-extrabold text-base text-slate-900 dark:text-white">${t.id}</div>
-                      <div class="text-xs text-slate-400">${t.startDate} → ${t.endDate} • Guide: ${t.assignedGuide} • ${rows.length} entries</div>
+                      <div class="text-xs text-slate-400">${t.startDate} → ${t.endDate}${isSoloAccount() ? '' : ` • Guide: ${t.assignedGuide || 'Unassigned'}`} • ${rows.length} entries</div>
                     </div>
                     <div class="flex items-center gap-2">
                       <div class="px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 font-mono-num font-extrabold text-sm">
@@ -235,7 +235,7 @@
                   <summary class="flex flex-wrap items-center justify-between gap-3 cursor-pointer list-none">
                     <div>
                       <div class="font-display font-extrabold text-base text-slate-900 dark:text-white">${t.id}</div>
-                      <div class="text-xs text-slate-400">${t.startDate} → ${t.endDate} • Guide: ${t.assignedGuide} • ${rows.length} entries</div>
+                      <div class="text-xs text-slate-400">${t.startDate} → ${t.endDate}${isSoloAccount() ? '' : ` • Guide: ${t.assignedGuide || 'Unassigned'}`} • ${rows.length} entries</div>
                     </div>
                     <div class="flex items-center gap-2">
                       <div class="px-3.5 py-1.5 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 font-mono-num font-extrabold text-sm">
@@ -516,6 +516,11 @@
       auth = requireAuth(['admin']);
       if (!auth) return;
       renderNavbar('finance');
+      if (isSoloAccount()) {
+        document.querySelectorAll('.company-only-tab').forEach(el => el.classList.add('hidden'));
+        const sub = document.getElementById('fin-sub');
+        if (sub) sub.textContent = 'Approvals, income, vehicle & monthly expenses';
+      }
       setFinTab('approvals');
     });
   </script>

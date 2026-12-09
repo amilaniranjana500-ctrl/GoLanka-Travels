@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Reports — GoLanka Travels</title>
+  <title>Reports — Tourism Guide</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/images/app-icon-192.png" />
   <link rel="apple-touch-icon" href="assets/images/app-icon.png" />
@@ -31,7 +31,7 @@
       <button onclick="setReportTab('tour')" class="rep-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="tour">📊 Tour Profit</button>
       <button onclick="setReportTab('car')" class="rep-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="car">🚐 Car Profit</button>
       <button onclick="setReportTab('monthlysummary')" class="rep-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="monthlysummary">🗓️ Monthly Summary</button>
-      <button onclick="setReportTab('payment')" class="rep-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="payment">💳 Payments</button>
+      <button onclick="setReportTab('payment')" id="rep-tab-payment" class="rep-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="payment">💳 Payments</button>
       <button onclick="setReportTab('cashbook')" class="rep-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="cashbook">💼 Cash Book</button>
       <button onclick="setReportTab('tourhistory')" class="rep-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="tourhistory">📜 Tour History</button>
     </div>
@@ -245,7 +245,7 @@
                   <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
                     <div>
                       <div class="font-bold">${t.id} <span class="ml-2 px-2 py-0.5 rounded-full text-[10px] uppercase bg-slate-200 dark:bg-slate-700">${t.status}</span></div>
-                      <div class="text-slate-400">${t.startDate} → ${t.endDate} • Guide: ${t.assignedGuide} • ${fmtNum(a.km)} km</div>
+                      <div class="text-slate-400">${t.startDate} → ${t.endDate}${isSoloAccount() ? '' : ` • Guide: ${t.assignedGuide || 'Unassigned'}`} • ${fmtNum(a.km)} km</div>
                     </div>
                     <div class="font-mono-num font-bold text-right">
                       <div>Pkg: ${fmtRs(t.packagePrice)}</div>
@@ -311,8 +311,13 @@
       auth = requireAuth(['admin']);
       if (!auth) return;
       renderNavbar('reports');
+      if (isSoloAccount()) {
+        document.getElementById('rep-tab-payment')?.classList.add('hidden');
+      }
       const urlTab = new URLSearchParams(window.location.search).get('tab');
-      const valid = ['tour', 'car', 'monthlysummary', 'payment', 'cashbook', 'tourhistory'];
+      const valid = isSoloAccount()
+        ? ['tour', 'car', 'monthlysummary', 'cashbook', 'tourhistory']
+        : ['tour', 'car', 'monthlysummary', 'payment', 'cashbook', 'tourhistory'];
       setReportTab(valid.includes(urlTab) ? urlTab : 'tour');
     });
   </script>

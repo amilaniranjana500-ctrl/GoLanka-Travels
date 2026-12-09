@@ -1,6 +1,6 @@
 {
-  "name": "GoLanka Travels",
-  "short_name": "GoLanka",
+  "name": "Tourism Guide",
+  "short_name": "Tourism Guide",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0b1120",
