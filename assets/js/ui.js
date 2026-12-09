@@ -111,7 +111,8 @@ function renderNavbar(activePage) {
   const navContainer = document.getElementById('app-navbar');
   if (!navContainer) return;
 
-  const companyName = window.AppState.settings.companyName || 'Tourism Guide';
+  const rawCo = window.AppState.settings.companyName;
+  const companyName = (!rawCo || rawCo === 'GoLanka Travels') ? 'Tourism Guide' : rawCo;
   const themeIcon = window.AppState.settings.theme === 'dark' ? '☀️' : '🌙';
   const soloMode = typeof isSoloAccount === 'function' && isSoloAccount();
   const roleBadge = isAdmin
@@ -189,7 +190,7 @@ function fmtSlipDate(iso) {
 
 function openPaysheetPdf({ payPeriod = '', paidOn = '', rows = [], totalSalary = 0, foodCost = 0, roomCost = 0 }) {
   const s = window.AppState?.settings || {};
-  const company = s.companyName || 'GoLanka Travels';
+  const company = (!s.companyName || s.companyName === 'GoLanka Travels') ? 'Tourism Guide' : s.companyName;
   const logoHtml = s.companyLogo
     ? `<img src="${s.companyLogo}" style="width:68px;height:68px;object-fit:contain;border-radius:12px;" />`
     : `<div style="width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,#0d7a5f,#10b981);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:24px;">GL</div>`;
@@ -445,7 +446,7 @@ async function downloadMonthlyEndReportPdf(month) {
   const pendingActiveTours = (state.tours || []).filter(t =>
     (t.status === 'active' || t.status === 'upcoming') && !t.paymentReceived
   );
-  const co = state.settings?.companyName || 'GoLanka Travels';
+  const co = (!state.settings?.companyName || state.settings.companyName === 'GoLanka Travels') ? 'Tourism Guide' : state.settings.companyName;
   const fR = (v) => 'Rs. ' + Math.round(Number(v) || 0).toLocaleString('en-US');
 
   try {
@@ -546,7 +547,7 @@ async function downloadMonthlyEndReportPdf(month) {
       addLine('Total Pending (Ongoing / Upcoming)', fR(pendTotal), true, [37, 99, 235]);
     }
 
-    doc.save(`GoLanka-Monthly-End-Report-${targetMonth}.pdf`);
+    doc.save(`Tourism-Guide-Monthly-End-Report-${targetMonth}.pdf`);
     showToast(`Monthly End Report (${targetMonth}) downloaded!`, 'success');
   } catch (err) {
     console.warn('jsPDF fallback to print:', err);

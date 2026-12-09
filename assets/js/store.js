@@ -140,6 +140,9 @@ function deepMergeDefaults(target, defaults) {
 function normalizeBackupData(raw) {
   if (!raw || typeof raw !== 'object') return defaultState();
   const base = deepMergeDefaults(raw, defaultState());
+  if (!base.settings.companyName || base.settings.companyName === 'GoLanka Travels') {
+    base.settings.companyName = 'Tourism Guide';
+  }
 
   // Normalize tours from index (37).html backup schema
   if (Array.isArray(raw.tours)) {

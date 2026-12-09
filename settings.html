@@ -39,10 +39,10 @@
     <section id="settings-body" class="animate-fade-up stagger-2"></section>
   </main>
 
-  <script src="assets/js/store.js?v=20261210"></script>
-  <script src="assets/js/history-backup.js?v=20261210"></script>
-  <script src="assets/js/calculations.js?v=20261210"></script>
-  <script src="assets/js/ui.js?v=20261210"></script>
+  <script src="assets/js/store.js?v=20261210b"></script>
+  <script src="assets/js/history-backup.js?v=20261210b"></script>
+  <script src="assets/js/calculations.js?v=20261210b"></script>
+  <script src="assets/js/ui.js?v=20261210b"></script>
   <script>
     let auth = null;
     let activeTab = 'general';
@@ -407,7 +407,8 @@
         return showToast('Incorrect GoLanka passcode!', 'error');
       }
       const curQuickPin = window.AppState?.settings?.quickPin || '1234';
-      const curCompanyName = window.AppState?.settings?.companyName || 'Tourism Guide';
+      const rawCo = window.AppState?.settings?.companyName;
+      const curCompanyName = (!rawCo || rawCo === 'GoLanka Travels') ? 'Tourism Guide' : rawCo;
       const restored = normalizeBackupData(window.GOLANKA_HISTORY_BACKUP);
       // Keep strictly isolated inside the current user's private workspace
       restored.settings.syncRoom = auth.workspaceId;
