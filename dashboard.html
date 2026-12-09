@@ -262,7 +262,7 @@
           ${softKpiCard('Active Tours', String(activeCount).padStart(2, '0'), `${upcomingCount} upcoming`, '🚐', 'bg-blue-50 text-blue-600', 'openActiveToursModal()')}
           ${softKpiCard('Earned Month', fmtDec(earned), 'Rs. · tap for paysheet', '💲', 'bg-emerald-50 text-emerald-600', "window.location.href='salary.html'")}
           ${softKpiCard('Cash in Hand', fmtDec(cashInHand), 'Rs. · active tour', '🪙', 'bg-amber-50 text-amber-600', "window.location.href='daily-log.html'")}
-          ${softKpiCard('Service Left', srv.overdue ? 'DUE' : fmtNum(srv.remaining), srv.overdue ? 'Overdue!' : 'km remaining', '🔧', 'bg-purple-50 text-purple-600', "window.location.href='settings.html'")}
+          ${softKpiCard('Service Left', srv.overdue ? 'DUE' : `${Math.round(srv.remaining)}Km`, srv.overdue ? 'Overdue!' : 'remaining', '🔧', 'bg-purple-50 text-purple-600', "window.location.href='settings.html'")}
         `;
       }
 
