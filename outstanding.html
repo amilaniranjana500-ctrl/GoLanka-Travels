@@ -30,7 +30,8 @@
           <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Outstanding</div>
           <div id="out-total-amt" class="font-mono-num text-xl sm:text-2xl font-extrabold text-amber-600">Rs. 0.00</div>
         </div>
-        <button onclick="downloadMonthlyEndReportPdf()" class="w-full sm:w-auto px-4 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-sm">⬇️ Monthly End Report (PDF)</button>
+        <button onclick="copyOverdueIsNumbers()" class="flex-1 sm:flex-none px-4 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-sm">📋 Copy 15+ Days IS Nos</button>
+        <button onclick="downloadMonthlyEndReportPdf()" class="flex-1 sm:flex-none px-4 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-sm">⬇️ Monthly End Report (PDF)</button>
       </div>
     </div>
 
@@ -144,6 +145,30 @@
         renderOutstanding();
         showToast(`${tourId} marked as Paid!`, 'success');
       }
+    }
+
+    async function copyOverdueIsNumbers() {
+      const { list } = outstandingPayments(window.AppState);
+      const overdue = list
+        .filter(o => o.daysOverdue >= 15)
+        .sort((a, b) => b.daysOverdue - a.daysOverdue);
+      if (overdue.length === 0) {
+        return showToast('No pending payment tours over 15 days!', 'info');
+      }
+      const text = overdue.map(o => o.tourId).join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      showToast(`Copied ${overdue.length} IS numbers (15+ days overdue)!`, 'success');
     }
 
     window.addEventListener('golanka-sync-update', () => { if (auth) renderOutstanding(); });
