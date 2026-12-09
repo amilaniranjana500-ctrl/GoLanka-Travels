@@ -32,7 +32,7 @@
         </div>
         <div id="admin-create-btn-wrap" class="hidden w-full sm:w-auto">
           <div class="flex flex-wrap items-center gap-2">
-            <button onclick="openBookTour()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-full bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 hover:bg-blue-50 font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
+            <button id="book-tour-btn" onclick="openBookTour()" class="hidden flex-1 sm:flex-none px-4 py-2.5 rounded-full bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 hover:bg-blue-50 font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
               <span>📅</span>
               <span>Book Tour</span>
             </button>
@@ -164,7 +164,9 @@
 
     function openBookTour() {
       if (!auth || auth.role !== 'admin') return;
-      window.open('https://ops.aahaas.com/driver-board/d-cmrx7jkud015zqohm76kdc39u?t=4e71b43ed1ec307a43abdb4dea9624a7', '_blank', 'noopener,noreferrer');
+      const url = (window.AppState?.settings?.bookTourUrl || '').trim();
+      if (!url) return showToast('No Book Tour link configured. Set it in Settings.', 'info');
+      window.open(url, '_blank', 'noopener,noreferrer');
     }
 
     function renderDashboard() {
@@ -177,6 +179,12 @@
       const solo = isSoloAccount();
       const drvPill = document.getElementById('company-drivers-pill');
       if (drvPill) drvPill.classList.toggle('hidden', !isAdmin || solo);
+      const bookBtn = document.getElementById('book-tour-btn');
+      const isOwnerGolanka = (auth?.email || '').toLowerCase() === 'golanka.travel@outlook.com';
+      if (isOwnerGolanka && !state.settings?.bookTourUrl) {
+        state.settings.bookTourUrl = 'https://ops.aahaas.com/driver-board/d-cmrx7jkud015zqohm76kdc39u?t=4e71b43ed1ec307a43abdb4dea9624a7';
+      }
+      if (bookBtn) bookBtn.classList.toggle('hidden', !isAdmin || !(state.settings?.bookTourUrl || '').trim());
 
       if (isAdmin) {
         document.getElementById('admin-create-btn-wrap').classList.remove('hidden');

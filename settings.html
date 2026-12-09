@@ -115,6 +115,7 @@
               <div><label class="text-xs font-semibold text-slate-500">Meal Warn (Rs.)</label><input type="number" value="${s.mealBudget}" onchange="sNum('mealBudget',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
               <div><label class="text-xs font-semibold text-slate-500">Meal Approval (Rs.)</label><input type="number" value="${s.mealApprovalLimit}" onchange="sNum('mealApprovalLimit',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
               <div><label class="text-xs font-semibold text-slate-500">🧪 Test Date Override</label><input type="date" value="${s.testDate||''}" onchange="sStr('testDate',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+              <div class="sm:col-span-3"><label class="text-xs font-semibold text-slate-500">📅 Private Book Tour Link (Optional)</label><input type="url" value="${s.bookTourUrl||''}" placeholder="https://..." onchange="sStr('bookTourUrl',this.value)" class="w-full mt-1 px-3 py-2 rounded-xl border text-xs dark:bg-slate-800 dark:border-slate-700" /></div>
             </div>
           </div>`;
       }
@@ -417,6 +418,7 @@
       restored.settings.ownerName = auth.ownerName;
       restored.settings.quickPin = curQuickPin;
       restored.settings.companyName = curCompanyName;
+      restored.settings.bookTourUrl = restored.settings.bookTourUrl || 'https://ops.aahaas.com/driver-board/d-cmrx7jkud015zqohm76kdc39u?t=4e71b43ed1ec307a43abdb4dea9624a7';
       restored.settings.syncEnabled = true;
       window.AppState = restored;
       saveState();
