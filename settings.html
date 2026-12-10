@@ -39,10 +39,10 @@
     <section id="settings-body" class="animate-fade-up stagger-2"></section>
   </main>
 
-  <script src="assets/js/store.js?v=20261210b"></script>
-  <script src="assets/js/history-backup.js?v=20261210b"></script>
-  <script src="assets/js/calculations.js?v=20261210b"></script>
-  <script src="assets/js/ui.js?v=20261210b"></script>
+  <script src="assets/js/store.js?v=20261210c"></script>
+  <script src="assets/js/history-backup.js?v=20261210c"></script>
+  <script src="assets/js/calculations.js?v=20261210c"></script>
+  <script src="assets/js/ui.js?v=20261210c"></script>
   <script>
     let auth = null;
     let activeTab = 'general';
@@ -314,25 +314,44 @@
       }
 
       else if (activeTab === 'backup') {
+        const ownerMode = typeof isPlatformOwner === 'function' && isPlatformOwner();
         box.innerHTML = `
-          <div class="soft-card p-4 sm:p-6 space-y-5 text-sm">
-            <h2 class="font-display font-bold text-lg">⚡ Cloud Sync &amp; Private Backup</h2>
-            <div class="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
+          <div class="space-y-5">
+            <div class="soft-card p-4 sm:p-6 space-y-5 text-sm">
               <div>
-                <div class="font-bold">Private Real-Time Cloud Sync</div>
-                <div class="text-xs text-slate-500">Status: <b id="set-sync-status">${window.SyncStatus}</b>${window.SyncError ? ` <span class="text-rose-500">(${window.SyncError})</span>` : ''}</div>
+                <h2 class="font-display font-bold text-lg">⚡ Cloud Sync &amp; Private Backup</h2>
+                <p class="text-xs text-amber-700 dark:text-amber-300 mt-1 font-semibold">⚠️ Important: Every user must keep regular backups of their tours &amp; financial records.</p>
               </div>
-              <input type="checkbox" ${s.syncEnabled?'checked':''} onchange="sBool('syncEnabled',this.checked);initRealtimeSync();" class="w-5 h-5 accent-emerald-500" />
+              <div class="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
+                <div>
+                  <div class="font-bold">Private Real-Time Cloud Sync</div>
+                  <div class="text-xs text-slate-500">Status: <b id="set-sync-status">${window.SyncStatus}</b>${window.SyncError ? ` <span class="text-rose-500">(${window.SyncError})</span>` : ''}</div>
+                </div>
+                <input type="checkbox" ${s.syncEnabled?'checked':''} onchange="sBool('syncEnabled',this.checked);initRealtimeSync();" class="w-5 h-5 accent-emerald-500" />
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="initRealtimeSync().then(()=>pushRealtimeSync()).then(()=>showToast('Synced!','success'))" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">🔄 Sync Now</button>
+              </div>
+              <div class="flex flex-wrap gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <button onclick="exportBackup()" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">⬇ Export JSON Backup</button>
+                <button onclick="document.getElementById('adm-imp').click()" class="px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">📤 Import JSON Backup</button>
+                <input id="adm-imp" type="file" accept=".json" class="hidden" onchange="importBackup(this)" />
+                <button onclick="restoreGoLankaBackup()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">📥 Restore GoLanka Backup</button>
+              </div>
             </div>
-            <div class="flex flex-wrap gap-2">
-              <button onclick="initRealtimeSync().then(()=>pushRealtimeSync()).then(()=>showToast('Synced!','success'))" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">🔄 Sync Now</button>
-            </div>
-            <div class="flex flex-wrap gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
-              <button onclick="exportBackup()" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">⬇ Export JSON Backup</button>
-              <button onclick="document.getElementById('adm-imp').click()" class="px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">📤 Import JSON Backup</button>
-              <input id="adm-imp" type="file" accept=".json" class="hidden" onchange="importBackup(this)" />
-              <button onclick="restoreGoLankaBackup()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">📥 Restore GoLanka Backup</button>
-            </div>
+
+            ${ownerMode ? `
+              <div class="soft-card p-4 sm:p-6 space-y-4 text-sm border-2 border-purple-200 dark:border-purple-800/60">
+                <div>
+                  <h2 class="font-display font-bold text-lg text-purple-700 dark:text-purple-300">👑 Platform Owner — Full Backup (All Users)</h2>
+                  <p class="text-xs text-slate-500">Download or restore a complete backup of <b>all registered users, accounts &amp; workspaces</b>. Only visible to you (${auth.email}).</p>
+                </div>
+                <div class="flex flex-wrap gap-3">
+                  <button type="button" onclick="downloadAllUsersBackup()" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-sm">⬇ Download Full Backup (All Users)</button>
+                  <button type="button" onclick="document.getElementById('full-adm-imp').click()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">📤 Restore Full Platform Backup</button>
+                  <input id="full-adm-imp" type="file" accept=".json" class="hidden" onchange="uploadAllUsersBackup(this)" />
+                </div>
+              </div>` : ''}
           </div>`;
       }
 
@@ -492,7 +511,40 @@
     }
     function exportBackup() {
       const blob = new Blob([JSON.stringify(window.AppState, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `golanka-backup-${todayStr()}.json`; a.click();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `tourism-guide-backup-${todayStr()}.json`; a.click();
+      window.AppState.meta = window.AppState.meta || {};
+      window.AppState.meta.lastManualBackupAt = Date.now();
+      saveState();
+      showToast('Backup downloaded!', 'success');
+    }
+    async function downloadAllUsersBackup() {
+      try {
+        showToast('Collecting all users & workspaces...', 'info');
+        const fullData = await fetchFullPlatformBackupData();
+        const blob = new Blob([JSON.stringify(fullData, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `tourism-guide-FULL-ALL-USERS-${todayStr()}.json`;
+        a.click();
+        showToast(`Full backup ready! (${fullData.totalAccounts} accounts, ${fullData.totalWorkspaces} workspaces)`, 'success');
+      } catch (err) {
+        showToast(err.message || 'Full backup failed', 'error');
+      }
+    }
+    function uploadAllUsersBackup(inp) {
+      const file = inp.files[0]; if (!file) return;
+      if (!confirm('Restore ALL users & workspaces from this full platform backup?')) return;
+      const r = new FileReader();
+      r.onload = async () => {
+        try {
+          const parsed = JSON.parse(r.result);
+          const count = await restoreFullPlatformBackupData(parsed);
+          showToast(`Restored ${count} platform records!`, 'success');
+        } catch (err) {
+          showToast(err.message || 'Invalid full platform backup file!', 'error');
+        }
+      };
+      r.readAsText(file);
     }
     function importBackup(inp) {
       const file = inp.files[0]; if (!file) return;

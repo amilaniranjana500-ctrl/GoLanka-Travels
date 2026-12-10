@@ -467,6 +467,52 @@ function isSoloAccount() {
   return type === 'solo';
 }
 
+const PLATFORM_OWNER_EMAIL = 'golanka.travel@outlook.com';
+function isPlatformOwner() {
+  const auth = getAuthSession();
+  return (auth?.email || '').trim().toLowerCase() === PLATFORM_OWNER_EMAIL;
+}
+
+async function fetchFullPlatformBackupData() {
+  if (!isPlatformOwner()) throw new Error('Unauthorized: Platform Owner access only.');
+  const sb = await ensureSupabaseClient();
+  const { data, error } = await sb
+    .from('golanka_sync')
+    .select('id, payload, updated_at, updated_by')
+    .like('id', 'tg_%');
+  if (error) throw new Error(error.message || 'Failed to fetch full platform backup.');
+  const accounts = (data || []).filter(r => r.id.startsWith('tg_acct_'));
+  const workspaces = (data || []).filter(r => r.id.startsWith('tg_ws_'));
+  return {
+    exportedAt: new Date().toISOString(),
+    exportedBy: PLATFORM_OWNER_EMAIL,
+    totalAccounts: accounts.length,
+    totalWorkspaces: workspaces.length,
+    records: data || []
+  };
+}
+
+async function restoreFullPlatformBackupData(backupObj) {
+  if (!isPlatformOwner()) throw new Error('Unauthorized: Platform Owner access only.');
+  const records = backupObj?.records;
+  if (!Array.isArray(records) || records.length === 0) {
+    throw new Error('Invalid full backup file (no records found).');
+  }
+  const sb = await ensureSupabaseClient();
+  let restoredCount = 0;
+  for (const r of records) {
+    if (!r?.id || !r?.payload) continue;
+    const { error } = await sb.from('golanka_sync').upsert({
+      id: r.id,
+      payload: r.payload,
+      updated_at: r.updated_at || Date.now(),
+      updated_by: DEVICE_ID
+    }, { onConflict: 'id' });
+    if (!error) restoredCount++;
+  }
+  return restoredCount;
+}
+
 function setAuthSession(role, driverName = null, extra = {}) {
   const existing = getAuthSessionRaw() || {};
   const payload = {

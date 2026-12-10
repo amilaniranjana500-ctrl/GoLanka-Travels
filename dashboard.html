@@ -65,8 +65,25 @@
       </div>
     </section>
 
-    <!-- Driver Morning Pre-Trip Checklist Card -->
+    <!-- Morning Pre-Trip Checklist Card -->
     <section id="guide-morning-gate" class="hidden animate-fade-up stagger-1"></section>
+
+    <!-- Backup Must-Have Reminder Banner -->
+    <section id="backup-reminder-banner" class="hidden animate-fade-up stagger-1">
+      <div class="soft-card p-3.5 sm:p-4 border border-amber-200 dark:border-amber-800/60 bg-amber-50/80 dark:bg-amber-950/30 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-xs">
+          <span class="text-lg">💾</span>
+          <div>
+            <div class="font-bold text-amber-900 dark:text-amber-200">Backup Required for Your Tours</div>
+            <div class="text-amber-700 dark:text-amber-300/90">Your data auto-syncs to cloud, and you must also keep a local backup file.</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="downloadDashboardBackup()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-sm">⬇ Backup Now</button>
+          <button type="button" onclick="dismissBackupReminder()" class="px-2.5 py-2 rounded-xl text-xs font-bold text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40">Later</button>
+        </div>
+      </div>
+    </section>
 
     <!-- 2x2 / 4-Card Crisp KPI Grid -->
     <section id="kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 animate-fade-up stagger-1"></section>
@@ -132,10 +149,10 @@
     <section id="admin-analytics" class="hidden grid lg:grid-cols-2 gap-5 animate-fade-up stagger-4"></section>
   </main>
 
-  <script src="assets/js/store.js?v=20261210b"></script>
-  <script src="assets/js/calculations.js?v=20261210b"></script>
-  <script src="assets/js/accommodations.js?v=20261210b"></script>
-  <script src="assets/js/ui.js?v=20261210b"></script>
+  <script src="assets/js/store.js?v=20261210c"></script>
+  <script src="assets/js/calculations.js?v=20261210c"></script>
+  <script src="assets/js/accommodations.js?v=20261210c"></script>
+  <script src="assets/js/ui.js?v=20261210c"></script>
   <script>
     let auth = null;
     let activeFilter = 'all';
@@ -172,6 +189,24 @@
       window.open(url, '_blank', 'noopener,noreferrer');
     }
 
+    function downloadDashboardBackup() {
+      const blob = new Blob([JSON.stringify(window.AppState, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `tourism-guide-backup-${todayStr()}.json`;
+      a.click();
+      window.AppState.meta = window.AppState.meta || {};
+      window.AppState.meta.lastManualBackupAt = Date.now();
+      saveState();
+      document.getElementById('backup-reminder-banner')?.classList.add('hidden');
+      showToast('Backup downloaded! Keep this file safe.', 'success');
+    }
+
+    function dismissBackupReminder() {
+      document.getElementById('backup-reminder-banner')?.classList.add('hidden');
+      sessionStorage.setItem('tg_backup_dismissed', '1');
+    }
+
     function renderDashboard() {
       const state = window.AppState;
       const isAdmin = auth.role === 'admin';
@@ -190,6 +225,15 @@
         state.settings.bookTourUrl = 'https://ops.aahaas.com/driver-board/d-cmrx7jkud015zqohm76kdc39u?t=4e71b43ed1ec307a43abdb4dea9624a7';
       }
       if (bookBtn) bookBtn.classList.toggle('hidden', !isAdmin || !(state.settings?.bookTourUrl || '').trim());
+
+      // Show Backup Reminder if user has tours and hasn't backed up in 7 days
+      const bBanner = document.getElementById('backup-reminder-banner');
+      if (bBanner) {
+        const lastBk = Number(state.meta?.lastManualBackupAt || 0);
+        const sevenDays = 7 * 24 * 60 * 60 * 1000;
+        const needsBackup = (state.tours || []).length > 0 && (Date.now() - lastBk > sevenDays) && !sessionStorage.getItem('tg_backup_dismissed');
+        bBanner.classList.toggle('hidden', !needsBackup || !isAdmin);
+      }
 
       if (isAdmin) {
         document.getElementById('admin-create-btn-wrap').classList.remove('hidden');
