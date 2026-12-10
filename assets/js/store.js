@@ -61,6 +61,7 @@ function defaultState() {
       fuelTankCapacity: 40,
       mainDriverName: '',
       driverNames: [],
+      vehicles: [],
       autoDate: true,
       auditEnabled: true,
       allowPastDaysEdit: false,
