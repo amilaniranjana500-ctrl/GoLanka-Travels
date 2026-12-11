@@ -23,26 +23,26 @@
       <p class="text-xs sm:text-sm text-slate-500">System preferences, fleet rules, categories, security &amp; backups</p>
     </div>
 
-    <!-- 8-Tab Admin Strip -->
-    <div id="set-tabs-bar" class="hidden soft-pill p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full animate-fade-up stagger-1">
-      <button onclick="setTab('general')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="general">⚙️ General</button>
-      <button onclick="setTab('drivers')" id="set-tab-drivers" class="set-tab hidden px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="drivers">🧑‍✈️ Drivers</button>
-      <button onclick="setTab('company')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="company">🏢 Company</button>
-      <button onclick="setTab('theme')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="theme">🎨 Theme</button>
-      <button onclick="setTab('locations')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="locations">📍 Locations</button>
-      <button onclick="setTab('categories')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="categories">📋 Categories</button>
-      <button onclick="setTab('security')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="security">🔒 Security</button>
-      <button onclick="setTab('backup')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="backup">⚡ Sync &amp; Backup</button>
-      <button onclick="setTab('closed')" class="set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="closed">📁 Closed Tours</button>
+    <!-- Mobile-Friendly Settings Grid -->
+    <div id="set-tabs-bar" class="hidden grid grid-cols-3 sm:grid-cols-5 lg:flex lg:flex-wrap gap-2 animate-fade-up stagger-1">
+      <button onclick="setTab('general')" class="set-tab px-3 py-2.5 rounded-2xl text-xs font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 border" data-tab="general"><span>⚙️</span><span>General</span></button>
+      <button onclick="setTab('drivers')" id="set-tab-drivers" class="set-tab hidden px-3 py-2.5 rounded-2xl text-xs font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 border" data-tab="drivers"><span>🧑‍✈️</span><span>Drivers</span></button>
+      <button onclick="setTab('company')" class="set-tab px-3 py-2.5 rounded-2xl text-xs font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 border" data-tab="company"><span>🏢</span><span>Company</span></button>
+      <button onclick="setTab('theme')" class="set-tab px-3 py-2.5 rounded-2xl text-xs font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 border" data-tab="theme"><span>🎨</span><span>Theme</span></button>
+      <button onclick="setTab('locations')" class="set-tab px-3 py-2.5 rounded-2xl text-xs font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 border" data-tab="locations"><span>📍</span><span>Locations</span></button>
+      <button onclick="setTab('categories')" class="set-tab px-3 py-2.5 rounded-2xl text-xs font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 border" data-tab="categories"><span>📋</span><span>Categories</span></button>
+      <button onclick="setTab('security')" class="set-tab px-3 py-2.5 rounded-2xl text-xs font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 border" data-tab="security"><span>🔒</span><span>Security</span></button>
+      <button onclick="setTab('backup')" class="set-tab px-3 py-2.5 rounded-2xl text-xs font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 border" data-tab="backup"><span>⚡</span><span>Backup</span></button>
+      <button onclick="setTab('closed')" class="set-tab px-3 py-2.5 rounded-2xl text-xs font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 border" data-tab="closed"><span>📁</span><span>Closed</span></button>
     </div>
 
     <section id="settings-body" class="animate-fade-up stagger-2"></section>
   </main>
 
-  <script src="assets/js/store.js?v=20261210c"></script>
-  <script src="assets/js/history-backup.js?v=20261210c"></script>
-  <script src="assets/js/calculations.js?v=20261210c"></script>
-  <script src="assets/js/ui.js?v=20261210c"></script>
+  <script src="assets/js/store.js?v=20261211"></script>
+  <script src="assets/js/history-backup.js?v=20261211"></script>
+  <script src="assets/js/calculations.js?v=20261211"></script>
+  <script src="assets/js/ui.js?v=20261211"></script>
   <script>
     let auth = null;
     let activeTab = 'general';
@@ -51,8 +51,11 @@
       activeTab = t;
       document.querySelectorAll('.set-tab').forEach(b => {
         const on = b.dataset.tab === t;
-        b.className = `set-tab px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition ${
-          on ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+        const isHidden = b.id === 'set-tab-drivers' && isSoloAccount();
+        b.className = `set-tab ${isHidden ? 'hidden ' : ''}px-3 py-2.5 rounded-2xl text-xs font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 border ${
+          on
+            ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-600/20'
+            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:border-blue-300'
         }`;
       });
       renderSettings();

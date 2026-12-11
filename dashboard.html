@@ -56,12 +56,6 @@
         <button type="button" onclick="openAccommodationModal()" class="soft-pill px-3.5 py-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 transition flex items-center gap-1.5">
           <span>🛏️</span><span id="stay-pill-label">Driver Rooms</span>
         </button>
-        <a id="company-drivers-pill" href="settings.html#drivers-card" class="hidden soft-pill px-3.5 py-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 transition flex items-center gap-1.5">
-          <span>🧑‍✈️</span><span>+ Add Driver</span>
-        </a>
-        <a id="company-vehicles-pill" href="settings.html#vehicles-card" class="hidden soft-pill px-3.5 py-1.5 text-xs font-bold text-purple-600 dark:text-purple-400 hover:bg-purple-50 transition flex items-center gap-1.5">
-          <span>🚐</span><span>+ Add Vehicle</span>
-        </a>
       </div>
     </section>
 
@@ -149,10 +143,10 @@
     <section id="admin-analytics" class="hidden grid lg:grid-cols-2 gap-5 animate-fade-up stagger-4"></section>
   </main>
 
-  <script src="assets/js/store.js?v=20261210c"></script>
-  <script src="assets/js/calculations.js?v=20261210c"></script>
-  <script src="assets/js/accommodations.js?v=20261210c"></script>
-  <script src="assets/js/ui.js?v=20261210c"></script>
+  <script src="assets/js/store.js?v=20261211"></script>
+  <script src="assets/js/calculations.js?v=20261211"></script>
+  <script src="assets/js/accommodations.js?v=20261211"></script>
+  <script src="assets/js/ui.js?v=20261211"></script>
   <script>
     let auth = null;
     let activeFilter = 'all';
@@ -215,10 +209,6 @@
       document.getElementById('current-month-pill').textContent = formatMonthLabel(curMonth);
 
       const solo = isSoloAccount();
-      const drvPill = document.getElementById('company-drivers-pill');
-      if (drvPill) drvPill.classList.toggle('hidden', !isAdmin || solo);
-      const vehPill = document.getElementById('company-vehicles-pill');
-      if (vehPill) vehPill.classList.toggle('hidden', !isAdmin || solo);
       const bookBtn = document.getElementById('book-tour-btn');
       const isOwnerGolanka = (auth?.email || '').toLowerCase() === 'golanka.travel@outlook.com';
       if (isOwnerGolanka && !state.settings?.bookTourUrl) {
