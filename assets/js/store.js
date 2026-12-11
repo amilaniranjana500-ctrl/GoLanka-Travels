@@ -1109,21 +1109,9 @@ function clearPinFailures() {
   localStorage.setItem(LOCK_KEY, JSON.stringify({ fails: 0, until: 0 }));
 }
 
-/* ============ 5-MINUTE IDLE AUTO-LOGOUT ============ */
-let _idleTimer = null;
+/* ============ IDLE AUTO-LOGOUT (DISABLED) ============ */
 function initIdleAutoLogout() {
-  if (window.location.pathname.endsWith('index.html') || window.location.pathname.endsWith('/')) return;
-  const reset = () => {
-    clearTimeout(_idleTimer);
-    _idleTimer = setTimeout(() => {
-      clearAuthSession();
-      window.location.href = 'index.html?reason=idle';
-    }, IDLE_TIMEOUT_MS);
-  };
-  ['mousemove', 'keydown', 'click', 'touchstart', 'scroll'].forEach(ev =>
-    window.addEventListener(ev, reset, { passive: true })
-  );
-  reset();
+  // Disabled per user request: keep session active until manual logout
 }
 
 /* ============ RICH SRI LANKA DEMO DATA SEEDER ============ */

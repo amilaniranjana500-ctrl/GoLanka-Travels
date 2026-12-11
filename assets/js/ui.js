@@ -177,6 +177,146 @@ function renderNavbar(activePage) {
       </div>
     </nav>
   `;
+  enforceDriverPreTripGate(auth);
+}
+
+let _gateFuelSelected = null;
+
+function enforceDriverPreTripGate(auth) {
+  if (!auth || auth.role !== 'guide') {
+    document.getElementById('driver-mandatory-gate')?.remove();
+    return;
+  }
+  const state = window.AppState;
+  const today = typeof todayStr === 'function' ? todayStr() : new Date().toISOString().slice(0, 10);
+  const activeTour = (state?.tours || []).find(t =>
+    t.status === 'active' &&
+    t.assignedGuide === auth.driverName &&
+    (!t.endDate || today <= t.endDate)
+  );
+
+  const hasTourLog = activeTour && activeTour.days?.[today]?.odometer > 0 && activeTour.days?.[today]?.fuelSegments !== undefined && activeTour.days?.[today]?.fuelSegments !== null;
+  const hasDailyCheck = state?.meta?.driverDailyCheck?.[auth.driverName]?.[today]?.km > 0;
+
+  if (activeTour ? hasTourLog : hasDailyCheck) {
+    document.getElementById('driver-mandatory-gate')?.remove();
+    return;
+  }
+
+  if (document.getElementById('driver-mandatory-gate')) return;
+  _gateFuelSelected = null;
+
+  const existingOdo = activeTour?.days?.[today]?.odometer || activeTour?.startKm || '';
+  const gate = document.createElement('div');
+  gate.id = 'driver-mandatory-gate';
+  gate.className = 'fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-xl flex items-center justify-center p-4 overflow-y-auto';
+  gate.innerHTML = `
+    <div class="animate-fade-scale bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl w-full max-w-md p-6 space-y-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">🚦 Required Before Entry</span>
+          <h2 class="font-display text-xl font-extrabold text-slate-900 dark:text-white mt-2">Pre-Trip Check-In</h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Hi <b>${auth.driverName}</b>, mark today’s <b>Odometer (KM)</b> &amp; <b>Fuel Level</b>${activeTour ? ` for tour <b>${activeTour.id}</b>` : ''} to enter.
+          </p>
+        </div>
+        <button type="button" onclick="logoutUser()" class="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 text-xs font-bold shrink-0">Logout</button>
+      </div>
+
+      <form onsubmit="submitDriverPreTripGate(event)" class="space-y-4 text-sm">
+        <div class="space-y-1.5">
+          <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">1. Current Odometer (KM)</label>
+          <input id="gate-km" type="number" inputmode="numeric" min="1" required value="${existingOdo}" placeholder="Enter current KM (e.g. 45380)"
+            class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono-num text-base font-bold focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">2. Fuel Level (0 – 10)</label>
+            <span id="gate-fuel-label" class="text-xs font-mono-num font-bold text-blue-600">Select level</span>
+          </div>
+          <div id="gate-fuel-grid" class="grid grid-cols-6 gap-1.5">
+            ${Array.from({ length: 11 }, (_, i) => `
+              <button type="button" onclick="selectGateFuel(${i})" data-fuel="${i}"
+                class="gate-fuel-btn py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono-num text-xs font-extrabold hover:border-blue-400 transition">
+                ${i}
+              </button>`).join('')}
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/25 transition">
+          ✓ Save Fuel &amp; KM &amp; Enter App →
+        </button>
+      </form>
+    </div>
+  `;
+  document.body.appendChild(gate);
+}
+
+function selectGateFuel(val) {
+  _gateFuelSelected = val;
+  const lbl = document.getElementById('gate-fuel-label');
+  if (lbl) lbl.textContent = `${val} / 10`;
+  document.querySelectorAll('.gate-fuel-btn').forEach(b => {
+    const on = Number(b.dataset.fuel) === val;
+    b.className = `gate-fuel-btn py-2.5 rounded-xl border font-mono-num text-xs font-extrabold transition ${
+      on
+        ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-400'
+    }`;
+  });
+}
+
+function submitDriverPreTripGate(e) {
+  e.preventDefault();
+  const auth = typeof getAuthSession === 'function' ? getAuthSession() : null;
+  if (!auth || auth.role !== 'guide') return;
+
+  const km = Number(document.getElementById('gate-km')?.value);
+  if (!km || km <= 0) return showToast('Please enter a valid Odometer (KM).', 'error');
+  if (_gateFuelSelected === null || _gateFuelSelected === undefined) {
+    return showToast('Please select the Fuel Level (0–10).', 'error');
+  }
+
+  const today = typeof todayStr === 'function' ? todayStr() : new Date().toISOString().slice(0, 10);
+  const state = window.AppState;
+  const activeTour = (state?.tours || []).find(t =>
+    t.status === 'active' &&
+    t.assignedGuide === auth.driverName &&
+    (!t.endDate || today <= t.endDate)
+  );
+
+  if (activeTour) {
+    activeTour.days = activeTour.days || {};
+    activeTour.days[today] = activeTour.days[today] || {
+      date: today,
+      location: '',
+      isColombo: false,
+      flightMark: false,
+      noSalary: false,
+      videoClips: 0,
+      airportVideo: false,
+      videoApproved: false,
+      expenses: [],
+      income: []
+    };
+    activeTour.days[today].odometer = km;
+    activeTour.days[today].fuelSegments = _gateFuelSelected;
+  }
+
+  state.meta = state.meta || {};
+  state.meta.driverDailyCheck = state.meta.driverDailyCheck || {};
+  state.meta.driverDailyCheck[auth.driverName] = state.meta.driverDailyCheck[auth.driverName] || {};
+  state.meta.driverDailyCheck[auth.driverName][today] = {
+    km,
+    fuelSegments: _gateFuelSelected,
+    at: Date.now()
+  };
+
+  saveState();
+  document.getElementById('driver-mandatory-gate')?.remove();
+  showToast(`Checked in: ${km.toLocaleString()} km • Fuel ${_gateFuelSelected}/10`, 'success');
+  window.dispatchEvent(new CustomEvent('golanka-sync-update'));
 }
 
 function logoutUser() {
