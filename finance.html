@@ -12,6 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="GoLanka" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' };</script>
+  <script>try{const a=JSON.parse(sessionStorage.getItem('golanka_auth_session')||localStorage.getItem('golanka_auth_session')||'null');const k=a?.workspaceId?('tg_state_v2_'+a.workspaceId):'tg_state_v2_guest';const s=JSON.parse(localStorage.getItem(k)||'null');if(s?.settings?.theme==='dark')document.documentElement.classList.add('dark');}catch{}</script>
   <link rel="stylesheet" href="assets/css/styles.css" />
 </head>
 <body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
@@ -26,23 +27,23 @@
       <button onclick="openAddVehicleCostModal()" class="w-full sm:w-auto px-4 py-2.5 rounded-full bg-blue-600 text-white text-xs font-bold shadow-sm">+ Log Vehicle / Admin Cost</button>
     </div>
 
-    <!-- Finance Sub-Navigation -->
-    <div class="soft-pill p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full animate-fade-up stagger-1">
-      <button onclick="setFinTab('approvals')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="approvals">⏳ Approvals <span id="fin-pend-cnt" class="ml-1 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px]">0</span></button>
-      <button onclick="setFinTab('pettycash')" class="fin-tab company-only-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="pettycash">💵 Petty Cash</button>
-      <button onclick="setFinTab('income')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="income">💰 Income</button>
-      <button onclick="setFinTab('driver')" class="fin-tab company-only-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="driver">🧑‍✈️ Guide Expenses</button>
-      <button onclick="setFinTab('vehicle')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="vehicle">🚐 Vehicle Expenses</button>
-      <button onclick="setFinTab('monthly')" class="fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="monthly">📆 Monthly Expenses</button>
-      <button onclick="setFinTab('salary')" class="fin-tab company-only-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="salary">💵 Guide Salary</button>
+    <!-- Finance Sub-Navigation (Mobile-Friendly Grid) -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 md:flex md:flex-wrap gap-2 animate-fade-up stagger-1">
+      <button onclick="setFinTab('approvals')" class="fin-tab px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border" data-tab="approvals">⏳ Approvals <span id="fin-pend-cnt" class="ml-1 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px]">0</span></button>
+      <button onclick="setFinTab('pettycash')" class="fin-tab company-only-tab px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border" data-tab="pettycash">💵 Petty Cash</button>
+      <button onclick="setFinTab('income')" class="fin-tab px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border" data-tab="income">💰 Income</button>
+      <button onclick="setFinTab('driver')" class="fin-tab company-only-tab px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border" data-tab="driver">🧑‍✈️ Guide Exp</button>
+      <button onclick="setFinTab('vehicle')" class="fin-tab px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border" data-tab="vehicle">🚐 Vehicle Exp</button>
+      <button onclick="setFinTab('monthly')" class="fin-tab px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border" data-tab="monthly">📆 Monthly Exp</button>
+      <button onclick="setFinTab('salary')" class="fin-tab company-only-tab px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border" data-tab="salary">💵 Guide Salary</button>
     </div>
 
     <section id="fin-content" class="animate-fade-up stagger-2"></section>
   </main>
 
-  <script src="assets/js/store.js?v=20261210"></script>
-  <script src="assets/js/calculations.js?v=20261210"></script>
-  <script src="assets/js/ui.js?v=20261210"></script>
+  <script src="assets/js/store.js?v=20261211d"></script>
+  <script src="assets/js/calculations.js?v=20261211d"></script>
+  <script src="assets/js/ui.js?v=20261211d"></script>
   <script>
     let auth = null;
     let activeTab = 'approvals';
@@ -54,8 +55,9 @@
       activeTab = tab;
       document.querySelectorAll('.fin-tab').forEach(b => {
         const on = b.dataset.tab === tab;
-        b.className = `fin-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition ${
-          on ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+        const isHidden = b.classList.contains('company-only-tab') && isSoloAccount();
+        b.className = `fin-tab ${b.classList.contains('company-only-tab') ? 'company-only-tab ' : ''}${isHidden ? 'hidden ' : ''}px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border ${
+          on ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-600/20' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:border-blue-300'
         }`;
       });
       renderFin();

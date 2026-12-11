@@ -122,7 +122,12 @@ function renderNavbar(activePage) {
   navContainer.innerHTML = `
     <header class="sticky top-0 z-40 pt-[env(safe-area-inset-top)] bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-b border-slate-200/70 dark:border-slate-800/70 no-print">
       <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
-        <a href="dashboard.html" class="flex items-center gap-2.5 sm:gap-3 group min-w-0">
+        <div class="flex items-center gap-2 min-w-0">
+          ${activePage !== 'dashboard' ? `
+            <button type="button" onclick="goBackPage()" title="Back" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 transition active:scale-95 shrink-0">
+              ${navSvg('<path d="M15 18l-6-6 6-6"/>', 'w-5 h-5')}
+            </button>` : ''}
+          <a href="dashboard.html" class="flex items-center gap-2.5 sm:gap-3 group min-w-0">
           <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl overflow-hidden bg-white flex items-center justify-center shadow-sm group-hover:scale-105 transition shrink-0">
             <img src="assets/images/app-icon-192.png" alt="GL" class="w-full h-full object-cover" />
           </div>
@@ -132,8 +137,8 @@ function renderNavbar(activePage) {
               <span id="nav-sync-dot" class="w-1.5 h-1.5 rounded-full shrink-0 ${window.SyncStatus === 'connected' ? 'bg-emerald-500' : (window.SyncStatus === 'connecting' ? 'bg-amber-400 animate-pulse' : 'bg-slate-400')}"></span>
               <span id="nav-sync-text" class="truncate">${window.SyncStatus === 'connected' ? 'Live Synced' : (window.SyncStatus === 'connecting' ? 'Connecting...' : (window.SyncStatus === 'offline' ? 'Offline' : 'Local Mode'))}</span>
             </div>
-          </div>
-        </a>
+          </a>
+        </div>
 
         <nav class="hidden md:flex items-center gap-1 bg-slate-100/90 dark:bg-slate-800/70 p-1 rounded-2xl">
           ${navItems.map(item => `
@@ -230,17 +235,47 @@ function enforceDriverPreTripGate(auth) {
             class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono-num text-base font-bold focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
         </div>
 
-        <div class="space-y-2">
+        <div class="space-y-2.5">
           <div class="flex items-center justify-between">
-            <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">2. Fuel Level (0 – 10)</label>
-            <span id="gate-fuel-label" class="text-xs font-mono-num font-bold text-blue-600">Select level</span>
+            <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">2. Fuel Level (Petrol Gauge)</label>
+            <span id="gate-fuel-label" class="text-xs font-mono-num font-bold text-blue-500">Tap bar to mark</span>
           </div>
-          <div id="gate-fuel-grid" class="grid grid-cols-6 gap-1.5">
-            ${Array.from({ length: 11 }, (_, i) => `
-              <button type="button" onclick="selectGateFuel(${i})" data-fuel="${i}"
-                class="gate-fuel-btn py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono-num text-xs font-extrabold hover:border-blue-400 transition">
-                ${i}
-              </button>`).join('')}
+
+          <!-- Visual Fuel Gauge (E -> 1/2 -> F) -->
+          <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 space-y-2">
+            <div class="flex items-center justify-between text-[11px] font-extrabold text-slate-500 dark:text-slate-400 px-0.5">
+              <span class="text-rose-500">E</span>
+              <span class="text-amber-500 flex items-center gap-1">
+                <span>▼</span><span>½ HALF</span>
+              </span>
+              <span class="text-emerald-500">F</span>
+            </div>
+            <div id="gate-fuel-grid" class="grid grid-cols-10 gap-1.5 items-end h-14 pt-1">
+              ${Array.from({ length: 10 }, (_, idx) => {
+                const lvl = idx + 1;
+                const hPct = 45 + lvl * 5.5;
+                const isHalf = lvl === 5;
+                return `
+                  <button type="button" onclick="selectGateFuel(${lvl})" data-fuel="${lvl}" title="${lvl}/10"
+                    style="height:${hPct}%"
+                    class="gate-fuel-btn relative w-full rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 transition-all ${isHalf ? 'ring-1 ring-amber-400/70' : ''}">
+                  </button>`;
+              }).join('')}
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <button type="button" onclick="selectGateFuel(0)" data-fuel="0"
+                class="gate-fuel-zero px-2.5 py-1 rounded-lg text-[10px] font-bold border border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-300 hover:border-rose-400 transition">
+                0 (Empty)
+              </button>
+              <button type="button" onclick="selectGateFuel(5)"
+                class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 hover:bg-amber-500/25 transition">
+                ½ Half Tank (5)
+              </button>
+              <button type="button" onclick="selectGateFuel(10)"
+                class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 transition">
+                Full (10)
+              </button>
+            </div>
           </div>
         </div>
 
@@ -256,15 +291,32 @@ function enforceDriverPreTripGate(auth) {
 function selectGateFuel(val) {
   _gateFuelSelected = val;
   const lbl = document.getElementById('gate-fuel-label');
-  if (lbl) lbl.textContent = `${val} / 10`;
+  if (lbl) {
+    const tag = val === 0 ? 'Empty' : val === 5 ? 'Half Tank ½' : val === 10 ? 'Full Tank' : `${val * 10}%`;
+    lbl.textContent = `${val}/10 • ${tag}`;
+  }
   document.querySelectorAll('.gate-fuel-btn').forEach(b => {
-    const on = Number(b.dataset.fuel) === val;
-    b.className = `gate-fuel-btn py-2.5 rounded-xl border font-mono-num text-xs font-extrabold transition ${
-      on
-        ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-400'
-    }`;
+    const seg = Number(b.dataset.fuel);
+    const active = seg <= val;
+    const isHalf = seg === 5;
+    let fillCls = 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600';
+    if (active) {
+      fillCls = val <= 2
+        ? 'bg-rose-500 border-rose-500 shadow-sm shadow-rose-500/30'
+        : val <= 5
+          ? 'bg-amber-500 border-amber-500 shadow-sm shadow-amber-500/30'
+          : 'bg-emerald-500 border-emerald-500 shadow-sm shadow-emerald-500/30';
+    }
+    b.className = `gate-fuel-btn relative w-full rounded-md border transition-all ${fillCls} ${isHalf ? 'ring-2 ring-amber-400/80' : ''}`;
   });
+  const zeroBtn = document.querySelector('.gate-fuel-zero');
+  if (zeroBtn) {
+    zeroBtn.className = `gate-fuel-zero px-2.5 py-1 rounded-lg text-[10px] font-bold border transition ${
+      val === 0
+        ? 'bg-rose-600 text-white border-rose-600'
+        : 'border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-300 hover:border-rose-400'
+    }`;
+  }
 }
 
 function submitDriverPreTripGate(e) {
@@ -317,6 +369,14 @@ function submitDriverPreTripGate(e) {
   document.getElementById('driver-mandatory-gate')?.remove();
   showToast(`Checked in: ${km.toLocaleString()} km • Fuel ${_gateFuelSelected}/10`, 'success');
   window.dispatchEvent(new CustomEvent('golanka-sync-update'));
+}
+
+function goBackPage() {
+  if (window.history.length > 1 && document.referrer && document.referrer.startsWith(window.location.origin)) {
+    window.history.back();
+  } else {
+    window.location.href = 'dashboard.html';
+  }
 }
 
 function logoutUser() {

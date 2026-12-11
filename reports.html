@@ -12,6 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="GoLanka" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' };</script>
+  <script>try{const a=JSON.parse(sessionStorage.getItem('golanka_auth_session')||localStorage.getItem('golanka_auth_session')||'null');const k=a?.workspaceId?('tg_state_v2_'+a.workspaceId):'tg_state_v2_guest';const s=JSON.parse(localStorage.getItem(k)||'null');if(s?.settings?.theme==='dark')document.documentElement.classList.add('dark');}catch{}</script>
   <link rel="stylesheet" href="assets/css/styles.css" />
 </head>
 <body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
@@ -26,22 +27,22 @@
       <button onclick="window.print()" class="w-full sm:w-auto px-4 py-2.5 rounded-full bg-blue-600 text-white text-xs font-bold shadow-sm">🖨️ Print / Save PDF</button>
     </div>
 
-    <!-- 6-Tab Sub-Navigation -->
-    <div class="soft-pill p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full animate-fade-up stagger-1 no-print">
-      <button onclick="setReportTab('tour')" class="rep-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="tour">📊 Tour Profit</button>
-      <button onclick="setReportTab('car')" class="rep-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="car">🚐 Car Profit</button>
-      <button onclick="setReportTab('monthlysummary')" class="rep-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="monthlysummary">🗓️ Monthly Summary</button>
-      <button onclick="setReportTab('payment')" id="rep-tab-payment" class="rep-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="payment">💳 Payments</button>
-      <button onclick="setReportTab('cashbook')" class="rep-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="cashbook">💼 Cash Book</button>
-      <button onclick="setReportTab('tourhistory')" class="rep-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition" data-tab="tourhistory">📜 Tour History</button>
+    <!-- 6-Tab Sub-Navigation (Mobile-Friendly Grid) -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:flex md:flex-wrap gap-2 animate-fade-up stagger-1 no-print">
+      <button onclick="setReportTab('tour')" class="rep-tab px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border" data-tab="tour">📊 Tour Profit</button>
+      <button onclick="setReportTab('car')" class="rep-tab px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border" data-tab="car">🚐 Car Profit</button>
+      <button onclick="setReportTab('monthlysummary')" class="rep-tab px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border" data-tab="monthlysummary">🗓️ Monthly</button>
+      <button onclick="setReportTab('payment')" id="rep-tab-payment" class="rep-tab px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border" data-tab="payment">💳 Payments</button>
+      <button onclick="setReportTab('cashbook')" class="rep-tab px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border" data-tab="cashbook">💼 Cash Book</button>
+      <button onclick="setReportTab('tourhistory')" class="rep-tab px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border" data-tab="tourhistory">📜 History</button>
     </div>
 
     <section id="report-content" class="animate-fade-up stagger-2"></section>
   </main>
 
-  <script src="assets/js/store.js?v=20261210"></script>
-  <script src="assets/js/calculations.js?v=20261210"></script>
-  <script src="assets/js/ui.js?v=20261210"></script>
+  <script src="assets/js/store.js?v=20261211d"></script>
+  <script src="assets/js/calculations.js?v=20261211d"></script>
+  <script src="assets/js/ui.js?v=20261211d"></script>
   <script>
     let auth = null;
     let activeTab = 'tour';
@@ -53,8 +54,9 @@
       activeTab = tab;
       document.querySelectorAll('.rep-tab').forEach(b => {
         const on = b.dataset.tab === tab;
-        b.className = `rep-tab px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition ${
-          on ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+        const isHidden = b.id === 'rep-tab-payment' && isSoloAccount();
+        b.className = `rep-tab ${isHidden ? 'hidden ' : ''}px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border ${
+          on ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-600/20' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:border-blue-300'
         }`;
       });
       renderReport();

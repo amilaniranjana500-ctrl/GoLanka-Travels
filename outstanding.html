@@ -12,6 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="GoLanka" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' };</script>
+  <script>try{const a=JSON.parse(sessionStorage.getItem('golanka_auth_session')||localStorage.getItem('golanka_auth_session')||'null');const k=a?.workspaceId?('tg_state_v2_'+a.workspaceId):'tg_state_v2_guest';const s=JSON.parse(localStorage.getItem(k)||'null');if(s?.settings?.theme==='dark')document.documentElement.classList.add('dark');}catch{}</script>
   <link rel="stylesheet" href="assets/css/styles.css" />
 </head>
 <body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
@@ -39,7 +40,7 @@
     <section id="out-summary-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 animate-fade-up stagger-1"></section>
 
     <!-- Filter Pills -->
-    <div class="soft-pill p-1.5 flex sm:inline-flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full animate-fade-up stagger-2">
+    <div class="flex flex-wrap items-center gap-1.5 animate-fade-up stagger-2">
       <button onclick="setSevFilter('all')" class="sev-btn px-4 py-1.5 rounded-full text-xs font-bold transition" data-sev="all">All</button>
       <button onclick="setSevFilter('high')" class="sev-btn px-4 py-1.5 rounded-full text-xs font-bold transition" data-sev="high">🔴 60+ Days</button>
       <button onclick="setSevFilter('mid')" class="sev-btn px-4 py-1.5 rounded-full text-xs font-bold transition" data-sev="mid">🟠 30+ Days</button>

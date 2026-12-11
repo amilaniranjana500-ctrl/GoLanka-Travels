@@ -12,6 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Tourism Guide" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' };</script>
+  <script>try{const a=JSON.parse(sessionStorage.getItem('golanka_auth_session')||localStorage.getItem('golanka_auth_session')||'null');const k=a?.workspaceId?('tg_state_v2_'+a.workspaceId):'tg_state_v2_guest';const s=JSON.parse(localStorage.getItem(k)||'null');if(s?.settings?.theme==='dark')document.documentElement.classList.add('dark');}catch{}</script>
   <link rel="stylesheet" href="assets/css/styles.css" />
 </head>
 <body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
@@ -480,7 +481,7 @@
                 ${isAdmin && (t.status === 'active' || t.status === 'upcoming') ? `<button onclick="adminAddCash('${t.id}')" class="min-h-[42px] py-2.5 px-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 font-bold text-xs transition flex items-center justify-center">💵 Add Cash</button>` : ''}
                 ${(t.status === 'ended' && !t.docHandoverDate && isAdmin) ? `<button onclick="markDocHanded('${t.id}')" class="min-h-[42px] py-2.5 px-3.5 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition flex items-center justify-center">📄 Doc Handover</button>` : ''}
                 ${lowCash && !isAdmin ? `<button onclick="openRequestCashModal('${t.id}')" class="min-h-[42px] py-2.5 px-3.5 rounded-2xl bg-rose-50 text-rose-600 font-bold text-xs flex items-center justify-center">💸 Cash</button>` : ''}
-                ${isAdmin ? `<button onclick="openAdminTourModal('${t.id}')" class="min-h-[42px] py-2.5 px-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold transition flex items-center justify-center">⚙️</button>` : ''}
+                ${isAdmin ? `<button onclick="openAdminTourModal('${t.id}')" class="min-h-[42px] py-2.5 px-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition flex items-center justify-center">⚙️</button>` : ''}
               </div>
             </div>
           </article>`;
