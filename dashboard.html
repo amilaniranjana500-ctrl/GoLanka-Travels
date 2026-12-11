@@ -459,6 +459,10 @@
                 <div class="flex justify-between"><span class="text-slate-400">Distance / Eff</span><span class="font-mono-num font-semibold">${fmtNum(agg.km)} km ${agg.efficiency > 0 ? `(${agg.efficiency.toFixed(1)} km/L)` : ''}</span></div>
                 ${isAdmin ? `
                   <div class="flex justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <span class="text-slate-400">Package</span>
+                    <span class="font-mono-num font-bold text-slate-900 dark:text-white">${fmtRs(t.packagePrice || 0)}</span>
+                  </div>
+                  <div class="flex justify-between">
                     <span class="text-slate-400">Est. Profit</span>
                     <span class="font-mono-num font-bold ${agg.afterWastage >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${fmtRs(agg.afterWastage)}</span>
                   </div>
