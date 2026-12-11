@@ -612,8 +612,8 @@
             ${(!solo || vehicles.length > 0) ? `<div><label class="text-xs font-semibold text-slate-500">Vehicle</label><select id="ct-vehicle" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700">${vehOpts}</select></div>` : ''}
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div><label class="text-xs font-semibold text-slate-500">Start Date</label><input id="ct-start" type="date" required value="${todayStr()}" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
-            <div><label class="text-xs font-semibold text-slate-500">End Date</label><input id="ct-end" type="date" required value="${todayStr()}" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
+            <div class="min-w-0"><label class="text-xs font-semibold text-slate-500">Start Date</label><input id="ct-start" type="date" required value="${todayStr()}" class="w-full min-w-0 max-w-full appearance-none mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
+            <div class="min-w-0"><label class="text-xs font-semibold text-slate-500">End Date</label><input id="ct-end" type="date" required value="${todayStr()}" class="w-full min-w-0 max-w-full appearance-none mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div><label class="text-xs font-semibold text-slate-500">Package (Rs.)</label><input id="ct-pkg" type="number" required value="150000" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
@@ -760,80 +760,80 @@
       const vehicles = window.AppState.settings.vehicles || [];
       const vehOpts = `<option value="">Default Vehicle</option>` + vehicles.map(v => `<option value="${v.plate}" ${v.plate === t.vehiclePlate ? 'selected' : ''}>${v.plate}${v.model ? ` (${v.model})` : ''}</option>`).join('');
       openModal(`Manage &amp; Edit Tour — ${t.id}`, `
-        <div class="space-y-4 text-sm">
-          <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 space-y-1">
-            <div class="flex justify-between"><span>Receivable:</span><span class="font-mono-num font-bold">${fmtRs(agg.receivable)}</span></div>
-            <div class="flex justify-between"><span>Profit (After Wastage):</span><span class="font-mono-num font-bold ${agg.afterWastage >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${fmtRs(agg.afterWastage)}</span></div>
+        <div class="space-y-4 text-sm pb-2">
+          <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/70 dark:border-slate-700/70 space-y-1.5">
+            <div class="flex justify-between items-center"><span class="text-slate-500 dark:text-slate-400">Receivable:</span><span class="font-mono-num font-bold">${fmtRs(agg.receivable)}</span></div>
+            <div class="flex justify-between items-center"><span class="text-slate-500 dark:text-slate-400">Est. Profit:</span><span class="font-mono-num font-bold ${agg.profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}">${fmtRs(agg.profit)}</span></div>
           </div>
 
           <form onsubmit="submitEditTour(event, '${t.id}')" class="space-y-3 pt-1">
             <div class="text-xs font-bold uppercase tracking-wider text-slate-400">✏️ Edit Tour Details</div>
             <div class="grid grid-cols-1 ${solo ? '' : 'sm:grid-cols-2'} gap-3">
-              <div>
+              <div class="min-w-0">
                 <label class="text-xs font-semibold text-slate-500">Tour ID / IS No</label>
-                <input id="ed-id" required value="${t.id}" class="w-full mt-1 px-3 py-2 rounded-xl border font-bold dark:bg-slate-800 dark:border-slate-700" />
+                <input id="ed-id" required value="${t.id}" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-bold bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700" />
               </div>
               ${solo ? '' : `
-                <div>
+                <div class="min-w-0">
                   <label class="text-xs font-semibold text-slate-500">Assigned Guide</label>
-                  <select id="ed-guide" class="w-full mt-1 px-3 py-2 rounded-xl border dark:bg-slate-800 dark:border-slate-700">${guides}</select>
+                  <select id="ed-guide" class="w-full mt-1 px-3 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700">${guides}</select>
                 </div>`}
             </div>
             ${(!solo || vehicles.length > 0) ? `
-              <div>
+              <div class="min-w-0">
                 <label class="text-xs font-semibold text-slate-500">Vehicle</label>
-                <select id="ed-vehicle" class="w-full mt-1 px-3 py-2 rounded-xl border dark:bg-slate-800 dark:border-slate-700">${vehOpts}</select>
+                <select id="ed-vehicle" class="w-full mt-1 px-3 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700">${vehOpts}</select>
               </div>` : ''}
             <div class="grid grid-cols-2 gap-3">
-              <div>
+              <div class="min-w-0">
                 <label class="text-xs font-semibold text-slate-500">Start Date</label>
-                <input id="ed-start" type="date" required value="${t.startDate || ''}" class="w-full mt-1 px-3 py-2 rounded-xl border dark:bg-slate-800 dark:border-slate-700" />
+                <input id="ed-start" type="date" required value="${t.startDate || ''}" class="w-full min-w-0 max-w-full appearance-none mt-1 px-3 py-2.5 rounded-xl border text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700" />
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="text-xs font-semibold text-slate-500">End Date</label>
-                <input id="ed-end" type="date" required value="${t.endDate || ''}" class="w-full mt-1 px-3 py-2 rounded-xl border dark:bg-slate-800 dark:border-slate-700" />
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-2.5">
-              <div>
-                <label class="text-xs font-semibold text-slate-500">Package (Rs.)</label>
-                <input id="ed-pkg" type="number" required value="${Number(t.packagePrice) || 0}" class="w-full mt-1 px-2.5 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
-              </div>
-              <div>
-                <label class="text-xs font-semibold text-slate-500">Company Adv (Rs.)</label>
-                <input id="ed-cadv" type="number" required value="${Number(t.companyAdvance) || 0}" class="w-full mt-1 px-2.5 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
-              </div>
-              ${solo ? '' : `
-                <div>
-                  <label class="text-xs font-semibold text-slate-500">Guide Adv (Rs.)</label>
-                  <input id="ed-gadv" type="number" required value="${Number(t.guideAdvance) || 0}" class="w-full mt-1 px-2.5 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
-                </div>`}
-              <div>
-                <label class="text-xs font-semibold text-slate-500">Agent Comm (Rs.)</label>
-                <input id="ed-comm" type="number" required value="${Number(t.agentCommission) || 0}" class="w-full mt-1 px-2.5 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
+                <input id="ed-end" type="date" required value="${t.endDate || ''}" class="w-full min-w-0 max-w-full appearance-none mt-1 px-3 py-2.5 rounded-xl border text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700" />
               </div>
             </div>
             <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="text-xs font-semibold text-slate-500">Start KM</label>
-                <input id="ed-skm" type="number" value="${t.startKm ?? ''}" placeholder="Optional" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
+              <div class="min-w-0">
+                <label class="text-xs font-semibold text-slate-500">Package (Rs.)</label>
+                <input id="ed-pkg" type="number" required value="${Number(t.packagePrice) || 0}" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700" />
               </div>
-              <div>
-                <label class="text-xs font-semibold text-slate-500">End KM</label>
-                <input id="ed-ekm" type="number" value="${t.endKm ?? ''}" placeholder="Optional" class="w-full mt-1 px-3 py-2 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" />
+              <div class="min-w-0">
+                <label class="text-xs font-semibold text-slate-500">Company Adv (Rs.)</label>
+                <input id="ed-cadv" type="number" required value="${Number(t.companyAdvance) || 0}" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700" />
+              </div>
+              ${solo ? '' : `
+                <div class="min-w-0">
+                  <label class="text-xs font-semibold text-slate-500">Guide Adv (Rs.)</label>
+                  <input id="ed-gadv" type="number" required value="${Number(t.guideAdvance) || 0}" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700" />
+                </div>`}
+              <div class="min-w-0">
+                <label class="text-xs font-semibold text-slate-500">Agent Comm (Rs.)</label>
+                <input id="ed-comm" type="number" required value="${Number(t.agentCommission) || 0}" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700" />
               </div>
             </div>
-            <button type="submit" class="w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs">💾 Save Tour Details</button>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="min-w-0">
+                <label class="text-xs font-semibold text-slate-500">Start KM</label>
+                <input id="ed-skm" type="number" value="${t.startKm ?? ''}" placeholder="Optional" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700" />
+              </div>
+              <div class="min-w-0">
+                <label class="text-xs font-semibold text-slate-500">End KM</label>
+                <input id="ed-ekm" type="number" value="${t.endKm ?? ''}" placeholder="Optional" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700" />
+              </div>
+            </div>
+            <button type="submit" class="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-lg shadow-blue-600/20 transition">💾 Save Tour Details</button>
           </form>
 
-          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
-            <div class="grid grid-cols-2 gap-2">
-              <button onclick="adminAddCash('${t.id}')" class="py-2.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold text-xs">+ Add Cash</button>
-              <button onclick="adminTogglePaid('${t.id}')" class="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-xs">${t.paymentReceived ? '✓ Paid' : 'Mark Paid'}</button>
+          <div class="pt-3 border-t border-slate-200/70 dark:border-slate-800 space-y-2.5">
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="adminAddCash('${t.id}')" class="py-2.5 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-bold text-xs hover:bg-emerald-500/25 transition">+ Add Cash</button>
+              <button onclick="adminTogglePaid('${t.id}')" class="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold text-xs hover:bg-slate-200 dark:hover:bg-slate-700 transition">${t.paymentReceived ? '✓ Paid' : 'Mark Paid'}</button>
             </div>
-            <div class="flex gap-2">
+            <div class="flex gap-2.5">
               ${t.status === 'ended' ? `<button onclick="adminReopen('${t.id}')" class="flex-1 py-2.5 rounded-xl bg-sky-500 text-white font-bold text-xs">Reopen</button>` : ''}
-              ${t.status !== 'cancelled' ? `<button onclick="adminCancel('${t.id}')" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-xs">Cancel Tour</button>` : ''}
+              ${t.status !== 'cancelled' ? `<button onclick="adminCancel('${t.id}')" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs">Cancel Tour</button>` : ''}
             </div>
           </div>
         </div>

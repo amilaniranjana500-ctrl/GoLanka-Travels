@@ -108,17 +108,17 @@
           : `${Math.max(0, o.daysOverdue)}d • On Time`;
 
         return `
-          <div class="soft-card soft-card-hover p-5 border-l-4 ${borderCol} flex flex-wrap items-center justify-between gap-4">
+          <div onclick="openTourDetailsModal('${o.tourId}')" class="soft-card soft-card-hover p-5 border-l-4 ${borderCol} flex flex-wrap items-center justify-between gap-4 cursor-pointer">
             <div class="space-y-1">
               <div class="flex items-center gap-2.5">
-                <h3 class="font-display font-extrabold text-base">${o.tourId}</h3>
+                <h3 class="font-display font-extrabold text-base text-blue-600 dark:text-blue-400 hover:underline">${o.tourId}</h3>
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badgeCol}">${badgeLabel}</span>
               </div>
               <div class="text-xs text-slate-500">
-                ${tour.startDate || ''} → ${tour.endDate || ''}${isSoloAccount() ? '' : ` • Guide: <b>${tour.assignedGuide || '—'}</b>`}
+                ${tour.startDate || ''} → ${tour.endDate || ''}${isSoloAccount() ? '' : ` • Guide: <b>${tour.assignedGuide || '—'}</b>`}${tour.vehiclePlate ? ` • 🚐 ${tour.vehiclePlate}` : ''}
               </div>
               <div class="text-[11px] text-slate-400">
-                Package: ${fmtRs(tour.packagePrice)} • Doc/Ref Date: ${o.refDate}
+                Package: ${fmtRs(tour.packagePrice)} • Doc/Ref Date: ${o.refDate} • <span class="text-blue-500 font-semibold">Tap for details &amp; daily log</span>
               </div>
             </div>
 
@@ -127,12 +127,94 @@
                 <div class="text-[11px] text-slate-400 font-semibold">Receivable</div>
                 <div class="font-mono-num font-extrabold text-lg text-slate-900 dark:text-white">Rs. ${fmtDec(o.amount)}</div>
               </div>
-              <button onclick="markPaid('${o.tourId}')" class="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs shadow-sm transition">
+              <button onclick="event.stopPropagation();markPaid('${o.tourId}')" class="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs shadow-sm transition">
                 ✓ Mark Paid
               </button>
             </div>
           </div>`;
       }).join('');
+    }
+
+    function openTourDetailsModal(tourId) {
+      const t = (window.AppState.tours || []).find(x => x.id === tourId);
+      if (!t) return;
+      const solo = isSoloAccount();
+      const agg = tourAggregates(t, window.AppState.settings);
+      const dayKeys = Object.keys(t.days || {}).sort();
+
+      openModal(`📋 Tour Details — ${t.id}`, `
+        <div class="space-y-4 text-xs sm:text-sm">
+          <!-- Tour & Financial Overview -->
+          <div class="grid grid-cols-2 gap-2.5 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 text-xs">
+            <div><span class="text-slate-400">Guest:</span> <b class="block truncate">${t.guestName || '—'}</b></div>
+            <div><span class="text-slate-400">Dates:</span> <b class="block font-mono-num">${t.startDate || '—'} → ${t.endDate || '—'}</b></div>
+            ${solo ? '' : `<div><span class="text-slate-400">Guide:</span> <b class="block">${t.assignedGuide || '—'}</b></div>`}
+            ${t.vehiclePlate ? `<div><span class="text-slate-400">Vehicle:</span> <b class="block font-mono-num">🚐 ${t.vehiclePlate}</b></div>` : ''}
+            <div><span class="text-slate-400">Distance:</span> <b class="block font-mono-num">${fmtNum(agg.km)} km ${t.startKm != null ? `(${fmtNum(t.startKm)} → ${fmtNum(t.endKm ?? agg.highestKm)})` : ''}</b></div>
+            <div><span class="text-slate-400">Doc Handover:</span> <b class="block font-mono-num">${t.docHandoverDate || 'Pending'}</b></div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 space-y-1.5 text-xs">
+            <div class="flex justify-between"><span class="text-slate-500">Package Price:</span><span class="font-mono-num font-bold">${fmtRs(t.packagePrice)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Company Advance:</span><span class="font-mono-num font-semibold">${fmtRs(t.companyAdvance || 0)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Agent Commission:</span><span class="font-mono-num font-semibold text-rose-500">-${fmtRs(t.agentCommission || 0)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Approved Income:</span><span class="font-mono-num font-semibold text-emerald-600">${fmtRs(agg.totalIncome)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Total Expenses:</span><span class="font-mono-num font-semibold text-rose-500">-${fmtRs(agg.totalExpenses)}</span></div>
+            <div class="flex justify-between pt-1.5 border-t border-slate-200 dark:border-slate-700 font-bold text-sm">
+              <span>Receivable:</span><span class="font-mono-num text-blue-600 dark:text-blue-400">${fmtRs(agg.receivable)}</span>
+            </div>
+            <div class="flex justify-between font-bold text-sm">
+              <span>Est. Profit:</span><span class="font-mono-num ${agg.profit >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${fmtRs(agg.profit)}</span>
+            </div>
+          </div>
+
+          <!-- Day-by-Day Daily Log -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h4 class="font-display font-bold text-sm">📅 Daily Log (${dayKeys.length} days)</h4>
+              <a href="daily-log.html?tour=${encodeURIComponent(t.id)}" class="text-xs font-bold text-blue-600 hover:underline">Open Full Daily Log →</a>
+            </div>
+            ${dayKeys.length === 0 ? '<p class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50">No daily log entries recorded for this tour.</p>' : dayKeys.map(dk => {
+              const d = t.days[dk];
+              const exps = d.expenses || [];
+              const incs = d.income || [];
+              return `
+                <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700 space-y-2 text-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60 dark:border-slate-700 pb-1.5">
+                    <div class="font-bold font-mono-num">${dk} ${d.location ? `• 📍 ${d.location}` : ''}</div>
+                    <div class="text-[11px] text-slate-400 font-mono-num">
+                      ${d.odometer != null ? `Odo: ${fmtNum(d.odometer)} km` : ''} ${d.fuelSegments != null ? `• Fuel: ${d.fuelSegments}/10` : ''}
+                    </div>
+                  </div>
+                  ${exps.length > 0 ? `
+                    <div class="space-y-1">
+                      <div class="text-[10px] font-bold uppercase text-rose-500">Expenses</div>
+                      ${exps.map(e => `
+                        <div class="flex justify-between gap-2">
+                          <span class="text-slate-600 dark:text-slate-300 truncate">${e.category}${e.note ? ` (${e.note})` : ''}</span>
+                          <span class="font-mono-num font-bold text-rose-500 shrink-0">-${fmtRs(e.amount)}</span>
+                        </div>`).join('')}
+                    </div>` : ''}
+                  ${incs.length > 0 ? `
+                    <div class="space-y-1">
+                      <div class="text-[10px] font-bold uppercase text-emerald-600">Income</div>
+                      ${incs.map(i => `
+                        <div class="flex justify-between gap-2">
+                          <span class="text-slate-600 dark:text-slate-300 truncate">${i.category}${i.note ? ` (${i.note})` : ''}</span>
+                          <span class="font-mono-num font-bold text-emerald-600 shrink-0">+${fmtRs(i.amount)}</span>
+                        </div>`).join('')}
+                    </div>` : ''}
+                  ${exps.length === 0 && incs.length === 0 ? '<div class="text-[11px] text-slate-400">No expenses or income logged.</div>' : ''}
+                </div>`;
+            }).join('')}
+          </div>
+
+          <div class="flex gap-2.5 pt-2">
+            <a href="daily-log.html?tour=${encodeURIComponent(t.id)}" class="flex-1 text-center py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs">📋 Edit in Daily Log</a>
+            <button type="button" onclick="closeModal();markPaid('${t.id}')" class="px-4 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs">✓ Mark Paid</button>
+          </div>
+        </div>
+      `, 'max-w-2xl');
     }
 
     function markPaid(tourId) {
