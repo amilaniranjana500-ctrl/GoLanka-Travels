@@ -144,10 +144,10 @@
     <section id="admin-analytics" class="hidden grid lg:grid-cols-2 gap-5 animate-fade-up stagger-4"></section>
   </main>
 
-  <script src="assets/js/store.js?v=20261211c"></script>
-  <script src="assets/js/calculations.js?v=20261211c"></script>
-  <script src="assets/js/accommodations.js?v=20261211c"></script>
-  <script src="assets/js/ui.js?v=20261211c"></script>
+  <script src="assets/js/store.js?v=20261218"></script>
+  <script src="assets/js/calculations.js?v=20261218"></script>
+  <script src="assets/js/accommodations.js?v=20261218"></script>
+  <script src="assets/js/ui.js?v=20261218"></script>
   <script>
     let auth = null;
     let activeFilter = 'all';
@@ -286,13 +286,15 @@
       if (isAdmin) {
         const ms = monthlyProfitSummary(curMonth, state);
         const out = outstandingPayments(state);
-        const docPending = state.tours.filter(t => t.status === 'ended' && !t.docHandoverDate).length;
+        const docPendingTours = state.tours.filter(t => t.status === 'ended' && !t.docHandoverDate);
+        const docPending = docPendingTours.length;
+        const docPendingAmt = docPendingTours.reduce((sum, t) => sum + Math.max(0, tourAggregates(t, state.settings).receivable), 0);
 
         kpiGrid.innerHTML = `
           ${softKpiCard('Active Tours', String(activeCount).padStart(2, '0'), `${upcomingCount} upcoming`, '🚐', 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400', 'openActiveToursModal()')}
           ${softKpiCard('Monthly Income', fmtDec(ms.tourProfit), 'Rs. · after tour costs', '💲', 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400', "window.location.href='reports.html?tab=monthlysummary'")}
           ${softKpiCard('Outstanding', fmtDec(out.total), `Rs. · ${out.list.length} tours unpaid`, '🪙', 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400', "window.location.href='outstanding.html'")}
-          ${softKpiCard('Doc Handover', String(docPending).padStart(2, '0'), 'pending handover', '🧾', 'bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400', 'openDocHandoverModal()')}
+          ${softKpiCard('Doc Handover', String(docPending).padStart(2, '0'), `${fmtRs(docPendingAmt)} · pending`, '🧾', 'bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400', 'openDocHandoverModal()')}
         `;
       } else {
         const activeTour = visibleTours.find(t => t.status === 'active');
@@ -324,6 +326,7 @@
         const today = todayStr();
         const needStartTour = visibleTours.find(t =>
           t.status === 'active' &&
+          !isVehicleCCC(t) &&
           (!t.endDate || today <= t.endDate) &&
           !(t.days && t.days[today] && t.days[today].odometer)
         );
@@ -561,16 +564,24 @@
 
     function openDocHandoverModal() {
       const pending = window.AppState.tours.filter(t => t.status === 'ended' && !t.docHandoverDate);
+      const totalAmt = pending.reduce((sum, t) => sum + Math.max(0, tourAggregates(t, window.AppState.settings).receivable), 0);
       openModal('Pending Doc Handover', pending.length === 0 ? '<p class="text-sm text-slate-500">All ended tours have documents handed over!</p>' : `
         <div class="space-y-3 text-sm">
-          ${pending.map(t => `
-            <div class="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800">
+          <div class="p-3.5 rounded-2xl bg-purple-50 dark:bg-purple-950/40 flex items-center justify-between">
+            <span class="text-xs font-bold text-purple-700 dark:text-purple-300">Total Pending Handover (${pending.length})</span>
+            <span class="font-mono-num font-extrabold text-purple-700 dark:text-purple-300">${fmtRs(totalAmt)}</span>
+          </div>
+          ${pending.map(t => {
+            const amt = Math.max(0, tourAggregates(t, window.AppState.settings).receivable);
+            return `
+            <div class="flex items-center justify-between gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800">
               <div>
-                <div class="font-bold">${t.id}</div>
+                <div class="font-bold">${t.id} <span class="ml-1.5 font-mono-num text-xs text-purple-600 dark:text-purple-400">${fmtRs(amt)}</span></div>
                 <div class="text-xs text-slate-500">${t.startDate} → ${t.endDate}${isSoloAccount() ? '' : ` • ${t.assignedGuide || 'Unassigned'}`}</div>
               </div>
-              <button onclick="markDocHanded('${t.id}')" class="px-3.5 py-2 rounded-xl bg-purple-600 text-white text-xs font-bold">Mark Handed Over</button>
-            </div>`).join('')}
+              <button onclick="markDocHanded('${t.id}')" class="px-3.5 py-2 rounded-xl bg-purple-600 text-white text-xs font-bold shrink-0">Mark Handed Over</button>
+            </div>`;
+          }).join('')}
         </div>
       `);
     }
@@ -595,16 +606,19 @@
         ? driverList.map(g => `<option value="${g}">${g}</option>`).join('')
         : `<option value="">Unassigned (Add drivers in Settings)</option>`;
       const vehicles = window.AppState.settings.vehicles || [];
-      const vehOpts = `<option value="">Default Vehicle</option>` + vehicles.map(v => `<option value="${v.plate}">${v.plate}${v.model ? ` (${v.model})` : ''}</option>`).join('');
+      const hasCCC = vehicles.some(v => String(v.plate || '').trim().toUpperCase() === 'CCC');
+      const vehOpts = `<option value="">Default Vehicle</option>` +
+        (hasCCC ? '' : `<option value="CCC">CCC (No Vehicle Details)</option>`) +
+        vehicles.map(v => `<option value="${v.plate}">${v.plate}${v.model ? ` (${v.model})` : ''}</option>`).join('');
       openModal('Create New Tour', `
         <form onsubmit="submitCreateTour(event)" class="space-y-4 text-sm">
           <div class="grid grid-cols-1 ${solo ? '' : 'sm:grid-cols-2'} gap-3">
             <div><label class="text-xs font-semibold text-slate-500">Tour ID</label><input id="ct-id" required value="TG-${todayStr().slice(0,4)}-${Math.floor(100+Math.random()*899)}" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
             ${solo ? '' : `<div><label class="text-xs font-semibold text-slate-500">Assigned Guide</label><select id="ct-guide" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700">${guides}</select></div>`}
           </div>
-          <div class="grid grid-cols-1 ${(!solo || vehicles.length > 0) ? 'sm:grid-cols-2' : ''} gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label class="text-xs font-semibold text-slate-500">Guest Name</label><input id="ct-guest" required placeholder="e.g. Elena & Marcus" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
-            ${(!solo || vehicles.length > 0) ? `<div><label class="text-xs font-semibold text-slate-500">Vehicle</label><select id="ct-vehicle" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700">${vehOpts}</select></div>` : ''}
+            <div><label class="text-xs font-semibold text-slate-500">Vehicle</label><select id="ct-vehicle" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700">${vehOpts}</select></div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="min-w-0"><label class="text-xs font-semibold text-slate-500">Start Date</label><input id="ct-start" type="date" required value="${todayStr()}" class="w-full min-w-0 max-w-full appearance-none mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
@@ -679,10 +693,17 @@
       }
       const alreadyRunning = window.AppState.tours.find(t => t.assignedGuide === tour.assignedGuide && t.status === 'active');
       if (alreadyRunning) return showToast(`${tour.assignedGuide} already has active tour ${alreadyRunning.id}!`, 'error');
+      const ccc = isVehicleCCC(tour);
       openModal(`Get Started — ${tour.id}`, `
         <form onsubmit="submitGetStarted(event, '${tourId}')" class="space-y-4 text-sm">
-          <div><label class="text-xs font-semibold text-slate-500">Starting Odometer (KM)</label><input id="gs-km" type="number" required value="${getHighestOdometer(window.AppState)}" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
-          <div><label class="text-xs font-semibold text-slate-500">Fuel Level: <span id="gs-fuel-lbl" class="text-blue-600 font-bold">8 / 10</span></label><input id="gs-fuel" type="range" min="1" max="10" value="8" oninput="document.getElementById('gs-fuel-lbl').textContent=this.value+' / 10'" class="w-full mt-2 accent-blue-600" /></div>
+          ${ccc ? `
+            <div class="p-3.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-semibold">
+              Vehicle <b>CCC</b> selected — no odometer or fuel details required.
+            </div>
+          ` : `
+            <div><label class="text-xs font-semibold text-slate-500">Starting Odometer (KM)</label><input id="gs-km" type="number" required value="${getHighestOdometer(window.AppState)}" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+            <div><label class="text-xs font-semibold text-slate-500">Fuel Level: <span id="gs-fuel-lbl" class="text-blue-600 font-bold">8 / 10</span></label><input id="gs-fuel" type="range" min="1" max="10" value="8" oninput="document.getElementById('gs-fuel-lbl').textContent=this.value+' / 10'" class="w-full mt-2 accent-blue-600" /></div>
+          `}
           <button type="submit" class="w-full py-3 rounded-2xl bg-blue-600 text-white font-bold">Start Tour</button>
         </form>
       `);
@@ -691,9 +712,10 @@
     function submitGetStarted(e, tourId) {
       e.preventDefault();
       const tour = window.AppState.tours.find(t => t.id === tourId);
+      const ccc = isVehicleCCC(tour);
       tour.status = 'active';
-      tour.startKm = Number(document.getElementById('gs-km').value);
-      tour.startFuelSegments = Number(document.getElementById('gs-fuel').value);
+      tour.startKm = ccc ? null : Number(document.getElementById('gs-km').value);
+      tour.startFuelSegments = ccc ? null : Number(document.getElementById('gs-fuel').value);
       if (window.AppState.settings.auditEnabled) {
         const days = dateRangeDays(tour.startDate, tour.endDate);
         if (days.length >= 3) tour.auditDay = days.slice(1, -1)[Math.floor(Math.random() * (days.length - 2))];
@@ -704,11 +726,14 @@
     function openEndTourModal(tourId) {
       const tour = window.AppState.tours.find(t => t.id === tourId);
       const agg = tourAggregates(tour, window.AppState.settings);
+      const ccc = isVehicleCCC(tour);
       openModal(`End Tour — ${tour.id}`, `
         <form onsubmit="submitEndTour(event, '${tourId}')" class="space-y-4 text-sm">
           <div class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 flex justify-between"><span>Leftover Cash:</span><span class="font-mono-num font-bold">${fmtRs(agg.adjustedBalance)}</span></div>
-          <div><label class="text-xs font-semibold text-slate-500">Ending Odometer (KM)</label><input id="et-km" type="number" required value="${agg.highestKm || tour.startKm}" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
-          <div><label class="text-xs font-semibold text-slate-500">Ending Fuel (1–10)</label><input id="et-fuel" type="number" min="0" max="10" required value="5" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+          ${ccc ? '' : `
+            <div><label class="text-xs font-semibold text-slate-500">Ending Odometer (KM)</label><input id="et-km" type="number" required value="${agg.highestKm || tour.startKm}" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+            <div><label class="text-xs font-semibold text-slate-500">Ending Fuel (1–10)</label><input id="et-fuel" type="number" min="0" max="10" required value="5" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
+          `}
           <label class="flex items-center gap-2"><input id="et-handed" type="checkbox" checked class="w-4 h-4 accent-blue-600" /><span>Leftover cash handed over</span></label>
           <button type="submit" class="w-full py-3 rounded-2xl bg-amber-500 text-slate-950 font-bold">Complete & Lock Tour</button>
         </form>
@@ -720,9 +745,10 @@
       const tour = window.AppState.tours.find(t => t.id === tourId);
       const agg = tourAggregates(tour, window.AppState.settings);
       const handed = document.getElementById('et-handed').checked;
+      const ccc = isVehicleCCC(tour);
       tour.status = 'ended';
-      tour.endKm = Number(document.getElementById('et-km').value);
-      tour.endFuelSegments = Number(document.getElementById('et-fuel').value);
+      tour.endKm = ccc ? null : Number(document.getElementById('et-km').value);
+      tour.endFuelSegments = ccc ? null : Number(document.getElementById('et-fuel').value);
       tour.cashHandedOver = handed;
       if (!handed && agg.adjustedBalance > 0) {
         window.AppState.driverDeductions.push({ id: uid('ded'), tourId: tour.id, guideName: tour.assignedGuide, amount: agg.adjustedBalance, date: todayStr(), reason: 'Kept leftover cash' });
@@ -753,7 +779,10 @@
       const agg = tourAggregates(t, window.AppState.settings);
       const guides = (window.AppState.settings.driverNames || []).map(g => `<option value="${g}" ${g === t.assignedGuide ? 'selected' : ''}>${g}</option>`).join('');
       const vehicles = window.AppState.settings.vehicles || [];
-      const vehOpts = `<option value="">Default Vehicle</option>` + vehicles.map(v => `<option value="${v.plate}" ${v.plate === t.vehiclePlate ? 'selected' : ''}>${v.plate}${v.model ? ` (${v.model})` : ''}</option>`).join('');
+      const hasCCC = vehicles.some(v => String(v.plate || '').trim().toUpperCase() === 'CCC');
+      const vehOpts = `<option value="">Default Vehicle</option>` +
+        (hasCCC ? '' : `<option value="CCC" ${String(t.vehiclePlate || '').trim().toUpperCase() === 'CCC' ? 'selected' : ''}>CCC (No Vehicle Details)</option>`) +
+        vehicles.map(v => `<option value="${v.plate}" ${v.plate === t.vehiclePlate ? 'selected' : ''}>${v.plate}${v.model ? ` (${v.model})` : ''}</option>`).join('');
       openModal(`Manage &amp; Edit Tour — ${t.id}`, `
         <div class="space-y-4 text-sm pb-2">
           <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/70 dark:border-slate-700/70 space-y-1.5">
@@ -774,11 +803,10 @@
                   <select id="ed-guide" class="w-full mt-1 px-3 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700">${guides}</select>
                 </div>`}
             </div>
-            ${(!solo || vehicles.length > 0) ? `
-              <div class="min-w-0">
-                <label class="text-xs font-semibold text-slate-500">Vehicle</label>
-                <select id="ed-vehicle" class="w-full mt-1 px-3 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700">${vehOpts}</select>
-              </div>` : ''}
+            <div class="min-w-0">
+              <label class="text-xs font-semibold text-slate-500">Vehicle</label>
+              <select id="ed-vehicle" class="w-full mt-1 px-3 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700">${vehOpts}</select>
+            </div>
             <div class="grid grid-cols-2 gap-3">
               <div class="min-w-0">
                 <label class="text-xs font-semibold text-slate-500">Start Date</label>

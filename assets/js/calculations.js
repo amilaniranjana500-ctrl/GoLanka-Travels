@@ -112,10 +112,16 @@ function dayTotals(tour, day) {
   };
 }
 
+function isVehicleCCC(tour) {
+  return String(tour?.vehiclePlate || '').trim().toUpperCase() === 'CCC';
+}
+
 function isDayEligibleForSalary(tour, day) {
   if (!day) return false;
-  const hasOdometer = day.odometer !== null && day.odometer !== undefined && day.odometer !== '';
-  if (!hasOdometer) return false;
+  if (!isVehicleCCC(tour)) {
+    const hasOdometer = day.odometer !== null && day.odometer !== undefined && day.odometer !== '';
+    if (!hasOdometer) return false;
+  }
   if (tour.status === 'ended') return true;
   return (day.date || '') <= todayStr();
 }
@@ -603,11 +609,11 @@ function outstandingPayments(state = window.AppState) {
   let total = 0;
 
   for (const t of state.tours) {
-    if (t.status !== 'ended' || t.paymentReceived) continue;
+    if (t.status !== 'ended' || !t.docHandoverDate || t.paymentReceived) continue;
     const agg = tourAggregates(t, state.settings);
     if (agg.receivable <= 0) continue;
     total += agg.receivable;
-    const refDateStr = t.docHandoverDate || t.endDate;
+    const refDateStr = t.docHandoverDate;
     const refDate = new Date(refDateStr + 'T00:00:00');
     const diffDays = Math.floor((today - refDate) / (1000 * 60 * 60 * 24));
     let severity = 'normal';

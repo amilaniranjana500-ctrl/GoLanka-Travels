@@ -200,7 +200,10 @@ function enforceDriverPreTripGate(auth) {
     (!t.endDate || today <= t.endDate)
   );
 
-  const hasTourLog = activeTour && activeTour.days?.[today]?.odometer > 0 && activeTour.days?.[today]?.fuelSegments !== undefined && activeTour.days?.[today]?.fuelSegments !== null;
+  const hasTourLog = activeTour && (
+    (typeof isVehicleCCC === 'function' && isVehicleCCC(activeTour)) ||
+    (activeTour.days?.[today]?.odometer > 0 && activeTour.days?.[today]?.fuelSegments !== undefined && activeTour.days?.[today]?.fuelSegments !== null)
+  );
   const hasDailyCheck = state?.meta?.driverDailyCheck?.[auth.driverName]?.[today]?.km > 0;
 
   if (activeTour ? hasTourLog : hasDailyCheck) {

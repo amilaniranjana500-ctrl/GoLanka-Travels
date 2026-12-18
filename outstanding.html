@@ -31,6 +31,10 @@
           <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Outstanding</div>
           <div id="out-total-amt" class="font-mono-num text-xl sm:text-2xl font-extrabold text-amber-600">Rs. 0.00</div>
         </div>
+        <button type="button" onclick="openMonthCollectionModal()" class="soft-card soft-card-hover flex-1 sm:flex-none px-4 sm:px-5 py-3 flex sm:block items-center justify-between text-left sm:text-right border border-emerald-200/70 dark:border-emerald-800/50">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">This Month Collection</div>
+          <div id="out-month-collection" class="font-mono-num text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">Rs. 0.00</div>
+        </button>
         <button onclick="copyOverdueIsNumbers()" class="flex-1 sm:flex-none px-4 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-sm">📋 Copy 15+ Days IS Nos</button>
         <button onclick="downloadMonthlyEndReportPdf()" class="flex-1 sm:flex-none px-4 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-sm">⬇️ Monthly End Report (PDF)</button>
       </div>
@@ -52,9 +56,9 @@
     <section id="out-list" class="space-y-3.5 animate-fade-up stagger-3"></section>
   </main>
 
-  <script src="assets/js/store.js?v=20261210"></script>
-  <script src="assets/js/calculations.js?v=20261210"></script>
-  <script src="assets/js/ui.js?v=20261210"></script>
+  <script src="assets/js/store.js?v=20261218"></script>
+  <script src="assets/js/calculations.js?v=20261218"></script>
+  <script src="assets/js/ui.js?v=20261218"></script>
   <script>
     let auth = null;
     let sevFilter = 'all';
@@ -70,10 +74,31 @@
       renderOutstanding();
     }
 
+    function getMonthCollection(state) {
+      const curMonth = todayStr().slice(0, 7);
+      const items = [];
+      let total = 0;
+      for (const t of (state.tours || [])) {
+        if (!t.paymentReceived) continue;
+        const pDate = t.paymentReceivedDate || t.endDate || '';
+        if (!pDate.startsWith(curMonth)) continue;
+        const agg = tourAggregates(t, state.settings);
+        const amt = t.paymentReceivedAmount !== undefined && t.paymentReceivedAmount !== null
+          ? Number(t.paymentReceivedAmount) || 0
+          : (Number(agg.receivable) || 0);
+        total += amt;
+        items.push({ tourId: t.id, date: pDate, amount: amt, guestName: t.guestName || '' });
+      }
+      return { curMonth, total, items };
+    }
+
     function renderOutstanding() {
       const state = window.AppState;
       const out = outstandingPayments(state);
+      const col = getMonthCollection(state);
       document.getElementById('out-total-amt').textContent = `Rs. ${fmtDec(out.total)}`;
+      const colEl = document.getElementById('out-month-collection');
+      if (colEl) colEl.textContent = `Rs. ${fmtDec(col.total)}`;
 
       const countOf = (sev) => out.list.filter(x => x.severity === sev).length;
       const sumOf = (sev) => out.list.filter(x => x.severity === sev).reduce((a, b) => a + b.amount, 0);
@@ -218,16 +243,73 @@
       `, 'max-w-2xl');
     }
 
+    function openMonthCollectionModal() {
+      const col = getMonthCollection(window.AppState);
+      openModal(`💵 This Month Collection (${col.curMonth})`, `
+        <div class="space-y-4 text-sm">
+          <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 flex items-center justify-between">
+            <div>
+              <div class="text-xs text-slate-500">Total Collected (${col.items.length} tours)</div>
+              <div class="font-mono-num text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">Rs. ${fmtDec(col.total)}</div>
+            </div>
+          </div>
+          <div class="space-y-2 max-h-72 overflow-y-auto text-xs">
+            ${col.items.length === 0 ? '<p class="text-slate-500 text-center py-4">No payments collected this month yet.</p>' : col.items.map(i => `
+              <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60">
+                <div>
+                  <div class="font-bold">${i.tourId}</div>
+                  <div class="text-slate-400">${i.date}${i.guestName ? ` • ${i.guestName}` : ''}</div>
+                </div>
+                <div class="font-mono-num font-bold text-emerald-600">Rs. ${fmtDec(i.amount)}</div>
+              </div>`).join('')}
+          </div>
+        </div>
+      `);
+    }
+
     function markPaid(tourId) {
-      if (!confirm(`Mark package payment received for ${tourId}?`)) return;
       const t = window.AppState.tours.find(x => x.id === tourId);
-      if (t) {
-        t.paymentReceived = true;
-        t.paymentReceivedDate = todayStr();
-        saveState();
-        renderOutstanding();
-        showToast(`${tourId} marked as Paid!`, 'success');
-      }
+      if (!t) return;
+      const agg = tourAggregates(t, window.AppState.settings);
+      const expected = Math.max(0, Number(agg.receivable) || 0);
+      openModal(`✓ Confirm Payment — ${tourId}`, `
+        <form onsubmit="submitMarkPaid(event, '${tourId}')" class="space-y-4 text-sm">
+          <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-between">
+            <span class="text-xs text-slate-500">Tour Receivable Amount:</span>
+            <span class="font-mono-num font-extrabold text-base text-blue-600 dark:text-blue-400">Rs. ${fmtDec(expected)}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Amount Received (Rs.)</label>
+              <input id="mp-amt" type="number" step="0.01" min="0" required value="${expected.toFixed(2)}"
+                class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num font-bold bg-slate-50 dark:bg-slate-800 dark:border-slate-700" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Received Date</label>
+              <input id="mp-date" type="date" required value="${todayStr()}"
+                class="w-full min-w-0 appearance-none mt-1 px-3 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-800 dark:border-slate-700" />
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-600/20">
+            ✓ Confirm Payment Received
+          </button>
+        </form>
+      `);
+    }
+
+    function submitMarkPaid(e, tourId) {
+      e.preventDefault();
+      const t = window.AppState.tours.find(x => x.id === tourId);
+      if (!t) return;
+      const amt = Number(document.getElementById('mp-amt')?.value) || 0;
+      const dt = document.getElementById('mp-date')?.value || todayStr();
+      t.paymentReceived = true;
+      t.paymentReceivedAmount = amt;
+      t.paymentReceivedDate = dt;
+      saveState();
+      closeModal();
+      renderOutstanding();
+      showToast(`${tourId} marked Paid — Rs. ${fmtDec(amt)} received!`, 'success');
     }
 
     async function copyOverdueIsNumbers() {
