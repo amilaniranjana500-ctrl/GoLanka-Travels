@@ -602,9 +602,10 @@
     function openCreateTourModal() {
       const solo = isSoloAccount();
       const driverList = window.AppState.settings.driverNames || [];
-      const guides = driverList.length
+      const guides = (driverList.length
         ? driverList.map(g => `<option value="${g}">${g}</option>`).join('')
-        : `<option value="">Unassigned (Add drivers in Settings)</option>`;
+        : `<option value="">Unassigned (Add drivers in Settings)</option>`) +
+        `<option value="Temporary Driver">Temporary Driver (No Daily Calc)</option>`;
       const vehicles = window.AppState.settings.vehicles || [];
       const hasCCC = vehicles.some(v => String(v.plate || '').trim().toUpperCase() === 'CCC');
       const vehOpts = `<option value="">Default Vehicle</option>` +
@@ -630,6 +631,7 @@
             ${solo ? '' : `<div><label class="text-xs font-semibold text-slate-500">Guide Adv (Rs.)</label><input id="ct-gadv" type="number" required value="20000" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>`}
             <div><label class="text-xs font-semibold text-slate-500">Agent Comm (Rs.)</label><input id="ct-comm" type="number" required value="10000" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
           </div>
+          ${solo ? '' : `<label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"><input id="ct-temp" type="checkbox" class="w-4 h-4 accent-amber-500" /><span>Temporary Driver (Skip daily salary calculation)</span></label>`}
           <button type="submit" class="w-full py-3.5 rounded-2xl bg-blue-600 text-white font-bold">Create Tour</button>
         </form>
       `);
@@ -642,6 +644,7 @@
       const guideEl = document.getElementById('ct-guide');
       const gAdv = solo ? 0 : (Number(gAdvEl?.value) || 0);
       const assignedGuide = solo ? (window.AppState.settings.ownerName || 'Owner') : (guideEl?.value || '');
+      const isTempDriver = !!(document.getElementById('ct-temp')?.checked || assignedGuide === 'Temporary Driver');
       const vehiclePlate = document.getElementById('ct-vehicle')?.value || '';
       const startDate = document.getElementById('ct-start').value;
       window.AppState.tours.unshift({
@@ -654,6 +657,7 @@
         agentCommission: Number(document.getElementById('ct-comm').value) || 0,
         companyAdvance: Number(document.getElementById('ct-cadv').value) || 0, advancePaid: 0, guestExpenseAdvance: 0, deduction: 0, specialPayments: 0,
         assignedGuide,
+        isTempDriver,
         vehiclePlate,
         status: 'upcoming', startKm: null, endKm: null, paymentReceived: false, settlements: [], days: {}
       });
@@ -691,7 +695,7 @@
       if (tour && tour.startDate && todayStr() < tour.startDate) {
         return showToast(`Tour ${tour.id} starts on ${tour.startDate}. Cannot start before the tour day!`, 'warning');
       }
-      const alreadyRunning = window.AppState.tours.find(t => t.assignedGuide === tour.assignedGuide && t.status === 'active');
+      const alreadyRunning = !isTempDriverTour(tour) && window.AppState.tours.find(t => t.assignedGuide === tour.assignedGuide && t.status === 'active');
       if (alreadyRunning) return showToast(`${tour.assignedGuide} already has active tour ${alreadyRunning.id}!`, 'error');
       const ccc = isVehicleCCC(tour);
       openModal(`Get Started — ${tour.id}`, `
@@ -777,7 +781,8 @@
       if (!t) return;
       const solo = isSoloAccount();
       const agg = tourAggregates(t, window.AppState.settings);
-      const guides = (window.AppState.settings.driverNames || []).map(g => `<option value="${g}" ${g === t.assignedGuide ? 'selected' : ''}>${g}</option>`).join('');
+      const guides = (window.AppState.settings.driverNames || []).map(g => `<option value="${g}" ${g === t.assignedGuide ? 'selected' : ''}>${g}</option>`).join('') +
+        `<option value="Temporary Driver" ${t.assignedGuide === 'Temporary Driver' ? 'selected' : ''}>Temporary Driver (No Daily Calc)</option>`;
       const vehicles = window.AppState.settings.vehicles || [];
       const hasCCC = vehicles.some(v => String(v.plate || '').trim().toUpperCase() === 'CCC');
       const vehOpts = `<option value="">Default Vehicle</option>` +
@@ -846,6 +851,7 @@
                 <input id="ed-ekm" type="number" value="${t.endKm ?? ''}" placeholder="Optional" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700" />
               </div>
             </div>
+            ${solo ? '' : `<label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"><input id="ed-temp" type="checkbox" ${isTempDriverTour(t) ? 'checked' : ''} class="w-4 h-4 accent-amber-500" /><span>Temporary Driver (Skip daily salary calculation)</span></label>`}
             <button type="submit" class="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-lg shadow-blue-600/20 transition">💾 Save Tour Details</button>
           </form>
 
@@ -870,6 +876,8 @@
       t.id = document.getElementById('ed-id').value.trim() || t.id;
       const guideEl = document.getElementById('ed-guide');
       if (guideEl) t.assignedGuide = guideEl.value;
+      const tempEl = document.getElementById('ed-temp');
+      if (tempEl) t.isTempDriver = !!(tempEl.checked || t.assignedGuide === 'Temporary Driver');
       const vehEl = document.getElementById('ed-vehicle');
       if (vehEl) t.vehiclePlate = vehEl.value;
       t.startDate = document.getElementById('ed-start').value;

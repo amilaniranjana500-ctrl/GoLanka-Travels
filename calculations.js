@@ -112,10 +112,21 @@ function dayTotals(tour, day) {
   };
 }
 
+function isVehicleCCC(tour) {
+  return String(tour?.vehiclePlate || '').trim().toUpperCase() === 'CCC';
+}
+
+function isTempDriverTour(tour) {
+  return !!(tour?.isTempDriver || String(tour?.assignedGuide || '').trim().toLowerCase() === 'temporary driver');
+}
+
 function isDayEligibleForSalary(tour, day) {
   if (!day) return false;
-  const hasOdometer = day.odometer !== null && day.odometer !== undefined && day.odometer !== '';
-  if (!hasOdometer) return false;
+  if (isTempDriverTour(tour)) return false;
+  if (!isVehicleCCC(tour)) {
+    const hasOdometer = day.odometer !== null && day.odometer !== undefined && day.odometer !== '';
+    if (!hasOdometer) return false;
+  }
   if (tour.status === 'ended') return true;
   return (day.date || '') <= todayStr();
 }
