@@ -327,6 +327,7 @@
         const needStartTour = visibleTours.find(t =>
           t.status === 'active' &&
           !isVehicleCCC(t) &&
+          !isTempDriverTour(t) &&
           (!t.endDate || today <= t.endDate) &&
           !(t.days && t.days[today] && t.days[today].odometer)
         );
@@ -697,12 +698,12 @@
       }
       const alreadyRunning = !isTempDriverTour(tour) && window.AppState.tours.find(t => t.assignedGuide === tour.assignedGuide && t.status === 'active');
       if (alreadyRunning) return showToast(`${tour.assignedGuide} already has active tour ${alreadyRunning.id}!`, 'error');
-      const ccc = isVehicleCCC(tour);
+      const ccc = isVehicleCCC(tour) || isTempDriverTour(tour);
       openModal(`Get Started — ${tour.id}`, `
         <form onsubmit="submitGetStarted(event, '${tourId}')" class="space-y-4 text-sm">
           ${ccc ? `
             <div class="p-3.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-semibold">
-              Vehicle <b>CCC</b> selected — no odometer or fuel details required.
+              ${isTempDriverTour(tour) ? 'Temporary Driver' : 'Vehicle <b>CCC</b>'} selected — no odometer or fuel details required.
             </div>
           ` : `
             <div><label class="text-xs font-semibold text-slate-500">Starting Odometer (KM)</label><input id="gs-km" type="number" required value="${getHighestOdometer(window.AppState)}" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700" /></div>
@@ -716,7 +717,7 @@
     function submitGetStarted(e, tourId) {
       e.preventDefault();
       const tour = window.AppState.tours.find(t => t.id === tourId);
-      const ccc = isVehicleCCC(tour);
+      const ccc = isVehicleCCC(tour) || isTempDriverTour(tour);
       tour.status = 'active';
       tour.startKm = ccc ? null : Number(document.getElementById('gs-km').value);
       tour.startFuelSegments = ccc ? null : Number(document.getElementById('gs-fuel').value);
@@ -730,7 +731,7 @@
     function openEndTourModal(tourId) {
       const tour = window.AppState.tours.find(t => t.id === tourId);
       const agg = tourAggregates(tour, window.AppState.settings);
-      const ccc = isVehicleCCC(tour);
+      const ccc = isVehicleCCC(tour) || isTempDriverTour(tour);
       openModal(`End Tour — ${tour.id}`, `
         <form onsubmit="submitEndTour(event, '${tourId}')" class="space-y-4 text-sm">
           <div class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 flex justify-between"><span>Leftover Cash:</span><span class="font-mono-num font-bold">${fmtRs(agg.adjustedBalance)}</span></div>
@@ -749,7 +750,7 @@
       const tour = window.AppState.tours.find(t => t.id === tourId);
       const agg = tourAggregates(tour, window.AppState.settings);
       const handed = document.getElementById('et-handed').checked;
-      const ccc = isVehicleCCC(tour);
+      const ccc = isVehicleCCC(tour) || isTempDriverTour(tour);
       tour.status = 'ended';
       tour.endKm = ccc ? null : Number(document.getElementById('et-km').value);
       tour.endFuelSegments = ccc ? null : Number(document.getElementById('et-fuel').value);

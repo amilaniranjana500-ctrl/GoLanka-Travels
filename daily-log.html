@@ -462,8 +462,9 @@
         document.getElementById('admin-nosal-wrap').classList.remove('hidden');
       }
 
-      const ccc = typeof isVehicleCCC === 'function' && isVehicleCCC(currentTour);
-      document.getElementById('dl-telemetry-title').textContent = ccc ? '📍 Route & Location (CCC)' : '📍 Route, Odometer & Fuel Gauge';
+      const isTemp = typeof isTempDriverTour === 'function' && isTempDriverTour(currentTour);
+      const ccc = (typeof isVehicleCCC === 'function' && isVehicleCCC(currentTour)) || isTemp;
+      document.getElementById('dl-telemetry-title').textContent = isTemp ? '📍 Route & Location (Temp Driver)' : (ccc ? '📍 Route & Location (CCC)' : '📍 Route, Odometer & Fuel Gauge');
       document.getElementById('dl-odometer-wrap').classList.toggle('hidden', ccc);
       document.getElementById('dl-fuel-wrap').classList.toggle('hidden', ccc);
       document.getElementById('dl-est-km-btn').classList.toggle('hidden', ccc);
