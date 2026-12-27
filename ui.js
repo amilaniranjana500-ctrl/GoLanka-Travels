@@ -188,7 +188,7 @@ function renderNavbar(activePage) {
 let _gateFuelSelected = null;
 
 function enforceDriverPreTripGate(auth) {
-  if (!auth || auth.role !== 'guide') {
+  if (!auth || auth.role !== 'guide' || String(auth.driverName || '').trim().toLowerCase() === 'temporary driver') {
     document.getElementById('driver-mandatory-gate')?.remove();
     return;
   }
