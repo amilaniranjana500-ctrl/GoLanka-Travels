@@ -9,11 +9,11 @@
   <link rel="apple-touch-icon" href="assets/images/app-icon.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="GoLanka" />
+  <meta name="apple-mobile-web-app-title" content="Tourism Guide" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' };</script>
   <script>try{const a=JSON.parse(sessionStorage.getItem('golanka_auth_session')||localStorage.getItem('golanka_auth_session')||'null');const k=a?.workspaceId?('tg_state_v2_'+a.workspaceId):'tg_state_v2_guest';const s=JSON.parse(localStorage.getItem(k)||'null');if(s?.settings?.theme==='dark')document.documentElement.classList.add('dark');}catch{}</script>
-  <link rel="stylesheet" href="assets/css/styles.css" />
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261228" />
 </head>
 <body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
   <div id="app-navbar"></div>
@@ -40,10 +40,10 @@
     <section id="settings-body" class="animate-fade-up stagger-2"></section>
   </main>
 
-  <script src="assets/js/store.js?v=20261227"></script>
-  <script src="assets/js/history-backup.js?v=20261227"></script>
-  <script src="assets/js/calculations.js?v=20261227"></script>
-  <script src="assets/js/ui.js?v=20261227"></script>
+  <script src="assets/js/store.js?v=20261228"></script>
+  <script src="assets/js/history-backup.js?v=20261228"></script>
+  <script src="assets/js/calculations.js?v=20261228"></script>
+  <script src="assets/js/ui.js?v=20261228"></script>
   <script>
     let auth = null;
     let activeTab = 'general';
@@ -158,6 +158,16 @@
                     <button type="button" onclick="removeDriver(${idx})" class="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 font-bold hover:bg-rose-100">Remove</button>
                   </div>
                 </div>`).join('')}
+              <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50 text-xs">
+                <div>
+                  <div class="font-bold text-sm text-amber-900 dark:text-amber-200">Temporary Driver <span class="ml-1.5 px-2 py-0.5 rounded-full bg-amber-200/80 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 text-[10px] font-bold">Built-in</span></div>
+                  <div class="text-[11px] text-amber-700 dark:text-amber-300/90">No Daily Salary • Skips KM &amp; Fuel</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <label class="text-amber-700 dark:text-amber-300 font-semibold">PIN:</label>
+                  <input value="${(s.driverPins||{})['Temporary Driver']||'0000'}" maxlength="4" onchange="setGuidePin('Temporary Driver',this.value)" class="w-20 px-2.5 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700 font-mono-num bg-white dark:bg-slate-900" />
+                </div>
+              </div>
             </div>
           </div>`;
       }
@@ -466,12 +476,7 @@
     function rmCat(key, idx) { window.AppState.settings[key].splice(idx,1); saveState(); renderSettings(); }
     function verifyHandoverPassword(t) {
       if (t && t.status === 'ended' && t.docHandoverDate) {
-        const pw = prompt(`Tour ${t.id} documents are handed over.\nEnter Admin Password to proceed:`);
-        if (pw === null) return false;
-        if (pw.trim() !== String(window.AppState.settings.adminPassword || '123456').trim()) {
-          showToast('Incorrect password!', 'error');
-          return false;
-        }
+        return promptAdminPin(`modify handed-over tour ${t.id}`);
       }
       return true;
     }

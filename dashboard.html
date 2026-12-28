@@ -13,7 +13,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' };</script>
   <script>try{const a=JSON.parse(sessionStorage.getItem('golanka_auth_session')||localStorage.getItem('golanka_auth_session')||'null');const k=a?.workspaceId?('tg_state_v2_'+a.workspaceId):'tg_state_v2_guest';const s=JSON.parse(localStorage.getItem(k)||'null');if(s?.settings?.theme==='dark')document.documentElement.classList.add('dark');}catch{}</script>
-  <link rel="stylesheet" href="assets/css/styles.css" />
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261228" />
 </head>
 <body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
   <div id="app-navbar"></div>
@@ -144,13 +144,20 @@
     <section id="admin-analytics" class="hidden grid lg:grid-cols-2 gap-5 animate-fade-up stagger-4"></section>
   </main>
 
-  <script src="assets/js/store.js?v=20261227"></script>
-  <script src="assets/js/calculations.js?v=20261227"></script>
-  <script src="assets/js/accommodations.js?v=20261227"></script>
-  <script src="assets/js/ui.js?v=20261227"></script>
+  <script src="assets/js/store.js?v=20261228"></script>
+  <script src="assets/js/calculations.js?v=20261228"></script>
+  <script src="assets/js/accommodations.js?v=20261228"></script>
+  <script src="assets/js/ui.js?v=20261228"></script>
   <script>
     let auth = null;
     let activeFilter = 'all';
+
+    function checkIsCCC(t) {
+      return typeof isVehicleCCC === 'function' ? isVehicleCCC(t) : String(t?.vehiclePlate || '').trim().toUpperCase() === 'CCC';
+    }
+    function checkIsTemp(t) {
+      return typeof isTempDriverTour === 'function' ? isTempDriverTour(t) : !!(t?.isTempDriver || String(t?.assignedGuide || '').trim().toLowerCase() === 'temporary driver');
+    }
 
     function greetingPrefix() {
       const h = new Date().getHours();
@@ -304,7 +311,7 @@
           ${softKpiCard('Active Tours', String(activeCount).padStart(2, '0'), `${upcomingCount} upcoming`, '🚐', 'bg-blue-50 text-blue-600', 'openActiveToursModal()')}
           ${softKpiCard('Earned Month', fmtDec(earned), 'Rs. · tap for paysheet', '💲', 'bg-emerald-50 text-emerald-600', "window.location.href='salary.html'")}
           ${softKpiCard('Cash in Hand', fmtDec(cashInHand), 'Rs. · active tour', '🪙', 'bg-amber-50 text-amber-600', "window.location.href='daily-log.html'")}
-          ${softKpiCard('Service Left', srv.overdue ? 'DUE' : `${Math.round(srv.remaining)}Km`, srv.overdue ? 'Overdue!' : 'remaining', '🔧', 'bg-purple-50 text-purple-600', "window.location.href='settings.html'")}
+          ${softKpiCard('Service Left', srv.overdue ? 'DUE' : `${Math.round(srv.remaining)}Km`, srv.overdue ? 'Overdue!' : 'remaining', '🔧', 'bg-purple-50 text-purple-600', `showToast('Current KM: ' + fmtNum(${srv.current}) + ' • Service due at ' + fmtNum(${srv.dueAt}) + ' km', 'info')`)}
         `;
       }
 
@@ -326,9 +333,8 @@
         const today = todayStr();
         const needStartTour = visibleTours.find(t =>
           t.status === 'active' &&
-          !isVehicleCCC(t) &&
-          !isTempDriverTour(t) &&
-          (!t.endDate || today <= t.endDate) &&
+          !checkIsCCC(t) &&
+          !checkIsTemp(t) &&
           !(t.days && t.days[today] && t.days[today].odometer)
         );
         if (needStartTour) {
@@ -461,7 +467,7 @@
                 ${isSoloAccount() ? '' : `<div class="flex justify-between"><span class="text-slate-400">Guide</span><span class="font-bold">${t.assignedGuide || 'Unassigned'}</span></div>`}
                 ${t.vehiclePlate ? `<div class="flex justify-between"><span class="text-slate-400">Vehicle</span><span class="font-mono-num font-bold text-blue-600 dark:text-blue-400">🚐 ${t.vehiclePlate}</span></div>` : ''}
                 <div class="flex justify-between"><span class="text-slate-400">Cash in Hand</span><span class="font-mono-num font-bold ${lowCash ? 'text-rose-500' : 'text-emerald-600'}">${fmtRs(agg.adjustedBalance)}</span></div>
-                <div class="flex justify-between"><span class="text-slate-400">Distance / Eff</span><span class="font-mono-num font-semibold">${fmtNum(agg.km)} km ${agg.efficiency > 0 ? `(${agg.efficiency.toFixed(1)} km/L)` : ''}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Distance / Eff</span><span class="font-mono-num font-semibold">${(checkIsCCC(t) || checkIsTemp(t)) ? 'No Vehicle Calc' : `${fmtNum(agg.km)} km ${agg.efficiency > 0 ? `(${agg.efficiency.toFixed(1)} km/L)` : ''}`}</span></div>
                 ${isAdmin ? `
                   <div class="flex justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
                     <span class="text-slate-400">Package</span>
@@ -616,7 +622,7 @@
         <form onsubmit="submitCreateTour(event)" class="space-y-4 text-sm">
           <div class="grid grid-cols-1 ${solo ? '' : 'sm:grid-cols-2'} gap-3">
             <div><label class="text-xs font-semibold text-slate-500">Tour ID</label><input id="ct-id" required value="TG-${todayStr().slice(0,4)}-${Math.floor(100+Math.random()*899)}" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
-            ${solo ? '' : `<div><label class="text-xs font-semibold text-slate-500">Assigned Guide</label><select id="ct-guide" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700">${guides}</select></div>`}
+            ${solo ? '' : `<div><label class="text-xs font-semibold text-slate-500">Assigned Guide</label><select id="ct-guide" onchange="if(this.value==='Temporary Driver'){const cb=document.getElementById('ct-temp');if(cb)cb.checked=true;}" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700">${guides}</select></div>`}
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label class="text-xs font-semibold text-slate-500">Guest Name</label><input id="ct-guest" required placeholder="e.g. Elena & Marcus" class="w-full mt-1 px-3 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700" /></div>
@@ -640,6 +646,16 @@
 
     function submitCreateTour(e) {
       e.preventDefault();
+      const id = document.getElementById('ct-id').value.trim();
+      const startDate = document.getElementById('ct-start').value;
+      const endDate = document.getElementById('ct-end').value;
+      if (!id) return showToast('Tour ID is required!', 'error');
+      if (window.AppState.tours.some(x => String(x.id || '').trim().toLowerCase() === id.toLowerCase())) {
+        return showToast(`Tour ID "${id}" already exists!`, 'error');
+      }
+      if (startDate && endDate && endDate < startDate) {
+        return showToast('End Date cannot be earlier than Start Date!', 'error');
+      }
       const solo = isSoloAccount();
       const gAdvEl = document.getElementById('ct-gadv');
       const guideEl = document.getElementById('ct-guide');
@@ -647,11 +663,10 @@
       const assignedGuide = solo ? (window.AppState.settings.ownerName || 'Owner') : (guideEl?.value || '');
       const isTempDriver = !!(document.getElementById('ct-temp')?.checked || assignedGuide === 'Temporary Driver');
       const vehiclePlate = document.getElementById('ct-vehicle')?.value || '';
-      const startDate = document.getElementById('ct-start').value;
       window.AppState.tours.unshift({
-        id: document.getElementById('ct-id').value.trim(),
+        id,
         guestName: document.getElementById('ct-guest').value.trim(),
-        startDate, endDate: document.getElementById('ct-end').value,
+        startDate, endDate,
         packagePrice: Number(document.getElementById('ct-pkg').value) || 0,
         guideAdvance: gAdv,
         advanceLog: gAdv > 0 ? [{ date: startDate, amount: gAdv, note: 'Initial tour advance' }] : [],
@@ -693,15 +708,14 @@
 
     function openGetStartedModal(tourId) {
       const tour = window.AppState.tours.find(t => t.id === tourId);
-      if (tour && tour.startDate && todayStr() < tour.startDate) {
+      if (!tour) return;
+      if (tour.startDate && todayStr() < tour.startDate) {
         return showToast(`Tour ${tour.id} starts on ${tour.startDate}. Cannot start before the tour day!`, 'warning');
       }
-      const isTemp = typeof isTempDriverTour === 'function'
-        ? isTempDriverTour(tour)
-        : !!(tour?.isTempDriver || String(tour?.assignedGuide || '').trim().toLowerCase() === 'temporary driver');
+      const isTemp = checkIsTemp(tour);
       const alreadyRunning = !isTemp && window.AppState.tours.find(t => t.assignedGuide === tour.assignedGuide && t.status === 'active');
       if (alreadyRunning) return showToast(`${tour.assignedGuide} already has active tour ${alreadyRunning.id}!`, 'error');
-      const ccc = isVehicleCCC(tour) || isTemp;
+      const ccc = checkIsCCC(tour) || isTemp;
       openModal(`Get Started — ${tour.id}`, `
         <form onsubmit="submitGetStarted(event, '${tourId}')" class="space-y-4 text-sm">
           ${ccc ? `
@@ -720,24 +734,26 @@
     function submitGetStarted(e, tourId) {
       e.preventDefault();
       const tour = window.AppState.tours.find(t => t.id === tourId);
-      const isTemp = typeof isTempDriverTour === 'function'
-        ? isTempDriverTour(tour)
-        : !!(tour?.isTempDriver || String(tour?.assignedGuide || '').trim().toLowerCase() === 'temporary driver');
-      const ccc = isVehicleCCC(tour) || isTemp;
+      if (!tour) return;
+      const isTemp = checkIsTemp(tour);
+      const ccc = checkIsCCC(tour) || isTemp;
       tour.status = 'active';
       tour.startKm = ccc ? null : Number(document.getElementById('gs-km').value);
       tour.startFuelSegments = ccc ? null : Number(document.getElementById('gs-fuel').value);
-      if (window.AppState.settings.auditEnabled) {
+      if (window.AppState.settings.auditEnabled && !ccc) {
         const days = dateRangeDays(tour.startDate, tour.endDate);
         if (days.length >= 3) tour.auditDay = days.slice(1, -1)[Math.floor(Math.random() * (days.length - 2))];
+      } else if (ccc) {
+        tour.auditDay = '';
       }
       saveState(); closeModal(); renderDashboard(); showToast(`Tour ${tour.id} started!`, 'success');
     }
 
     function openEndTourModal(tourId) {
       const tour = window.AppState.tours.find(t => t.id === tourId);
+      if (!tour) return;
       const agg = tourAggregates(tour, window.AppState.settings);
-      const ccc = isVehicleCCC(tour) || isTempDriverTour(tour);
+      const ccc = checkIsCCC(tour) || checkIsTemp(tour);
       openModal(`End Tour — ${tour.id}`, `
         <form onsubmit="submitEndTour(event, '${tourId}')" class="space-y-4 text-sm">
           <div class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 flex justify-between"><span>Leftover Cash:</span><span class="font-mono-num font-bold">${fmtRs(agg.adjustedBalance)}</span></div>
@@ -754,9 +770,10 @@
     function submitEndTour(e, tourId) {
       e.preventDefault();
       const tour = window.AppState.tours.find(t => t.id === tourId);
+      if (!tour) return;
       const agg = tourAggregates(tour, window.AppState.settings);
       const handed = document.getElementById('et-handed').checked;
-      const ccc = isVehicleCCC(tour) || isTempDriverTour(tour);
+      const ccc = checkIsCCC(tour) || checkIsTemp(tour);
       tour.status = 'ended';
       tour.endKm = ccc ? null : Number(document.getElementById('et-km').value);
       tour.endFuelSegments = ccc ? null : Number(document.getElementById('et-fuel').value);
@@ -786,6 +803,7 @@
     function openAdminTourModal(tourId) {
       const t = window.AppState.tours.find(x => x.id === tourId);
       if (!t) return;
+      if ((t.status === 'ended' || t.status === 'cancelled') && !promptAdminPin(`edit closed tour ${t.id}`)) return;
       const solo = isSoloAccount();
       const agg = tourAggregates(t, window.AppState.settings);
       const guides = (window.AppState.settings.driverNames || []).map(g => `<option value="${g}" ${g === t.assignedGuide ? 'selected' : ''}>${g}</option>`).join('') +
@@ -812,7 +830,7 @@
               ${solo ? '' : `
                 <div class="min-w-0">
                   <label class="text-xs font-semibold text-slate-500">Assigned Guide</label>
-                  <select id="ed-guide" class="w-full mt-1 px-3 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700">${guides}</select>
+                  <select id="ed-guide" onchange="if(this.value==='Temporary Driver'){const cb=document.getElementById('ed-temp');if(cb)cb.checked=true;}" class="w-full mt-1 px-3 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700">${guides}</select>
                 </div>`}
             </div>
             <div class="min-w-0">
@@ -858,7 +876,7 @@
                 <input id="ed-ekm" type="number" value="${t.endKm ?? ''}" placeholder="Optional" class="w-full mt-1 px-3 py-2.5 rounded-xl border font-mono-num bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700" />
               </div>
             </div>
-            ${solo ? '' : `<label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"><input id="ed-temp" type="checkbox" ${isTempDriverTour(t) ? 'checked' : ''} class="w-4 h-4 accent-amber-500" /><span>Temporary Driver (Skip daily salary calculation)</span></label>`}
+            ${solo ? '' : `<label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"><input id="ed-temp" type="checkbox" ${checkIsTemp(t) ? 'checked' : ''} class="w-4 h-4 accent-amber-500" /><span>Temporary Driver (Skip daily salary calculation)</span></label>`}
             <button type="submit" class="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-lg shadow-blue-600/20 transition">💾 Save Tour Details</button>
           </form>
 
@@ -880,19 +898,52 @@
       e.preventDefault();
       const t = window.AppState.tours.find(x => x.id === oldId);
       if (!t) return;
-      t.id = document.getElementById('ed-id').value.trim() || t.id;
+      const newId = document.getElementById('ed-id').value.trim();
+      const startDate = document.getElementById('ed-start').value;
+      const endDate = document.getElementById('ed-end').value;
+      if (!newId) return showToast('Tour ID is required!', 'error');
+      if (newId.toLowerCase() !== oldId.toLowerCase() && window.AppState.tours.some(x => String(x.id || '').trim().toLowerCase() === newId.toLowerCase())) {
+        return showToast(`Tour ID "${newId}" already exists!`, 'error');
+      }
+      if (startDate && endDate && endDate < startDate) {
+        return showToast('End Date cannot be earlier than Start Date!', 'error');
+      }
+      t.id = newId;
+      if (newId !== oldId) {
+        for (const cr of (window.AppState.cashRequests || [])) {
+          if (cr.tourId === oldId) cr.tourId = newId;
+        }
+        for (const ded of (window.AppState.driverDeductions || [])) {
+          if (ded.tourId === oldId) ded.tourId = newId;
+        }
+        for (const p of (window.AppState.payments || [])) {
+          for (const it of (p.items || [])) { if (it.tourId === oldId) it.tourId = newId; }
+          for (const en of (p.entries || [])) { if (en.tourId === oldId) en.tourId = newId; if (en.tourLabel === oldId) en.tourLabel = newId; }
+        }
+      }
       const guideEl = document.getElementById('ed-guide');
       if (guideEl) t.assignedGuide = guideEl.value;
       const tempEl = document.getElementById('ed-temp');
       if (tempEl) t.isTempDriver = !!(tempEl.checked || t.assignedGuide === 'Temporary Driver');
       const vehEl = document.getElementById('ed-vehicle');
       if (vehEl) t.vehiclePlate = vehEl.value;
-      t.startDate = document.getElementById('ed-start').value;
-      t.endDate = document.getElementById('ed-end').value;
+      t.startDate = startDate;
+      t.endDate = endDate;
       t.packagePrice = Number(document.getElementById('ed-pkg').value) || 0;
       t.companyAdvance = Number(document.getElementById('ed-cadv').value) || 0;
       const gadvEl = document.getElementById('ed-gadv');
-      if (gadvEl) t.guideAdvance = Number(gadvEl.value) || 0;
+      if (gadvEl) {
+        const oldAdv = Number(t.guideAdvance) || 0;
+        const newAdv = Number(gadvEl.value) || 0;
+        t.guideAdvance = newAdv;
+        if (!Array.isArray(t.advanceLog) || t.advanceLog.length === 0) {
+          t.advanceLog = newAdv > 0 ? [{ date: t.startDate || todayStr(), amount: newAdv, note: 'Initial tour advance' }] : [];
+        } else if (t.advanceLog.length === 1) {
+          t.advanceLog[0].amount = newAdv;
+        } else if (newAdv !== oldAdv) {
+          t.advanceLog.push({ date: todayStr(), amount: newAdv - oldAdv, note: 'Advance adjustment (Edit Tour)' });
+        }
+      }
       t.agentCommission = Number(document.getElementById('ed-comm').value) || 0;
       const skm = document.getElementById('ed-skm').value;
       const ekm = document.getElementById('ed-ekm').value;
@@ -948,17 +999,26 @@
       renderDashboard();
       showToast(`Added ${fmtRs(amt)} to ${t.id}!`, 'success');
     }
-    function adminTogglePaid(id) { const t = window.AppState.tours.find(x => x.id === id); t.paymentReceived = !t.paymentReceived; t.paymentReceivedDate = t.paymentReceived ? todayStr() : ''; saveState(); closeModal(); renderDashboard(); }
+    function adminTogglePaid(id) {
+      const t = window.AppState.tours.find(x => x.id === id);
+      if (!t) return;
+      t.paymentReceived = !t.paymentReceived;
+      t.paymentReceivedDate = t.paymentReceived ? todayStr() : '';
+      if (!t.paymentReceived) delete t.paymentReceivedAmount;
+      saveState(); closeModal(); renderDashboard();
+    }
     function adminReassign(id) { const t = window.AppState.tours.find(x => x.id === id); t.assignedGuide = document.getElementById('adm-reassign').value; saveState(); closeModal(); renderDashboard(); }
-    function adminReopen(id) { window.AppState.tours.find(x => x.id === id).status = 'active'; saveState(); closeModal(); renderDashboard(); }
+    function adminReopen(id) {
+      const t = window.AppState.tours.find(x => x.id === id);
+      if (!t) return;
+      if (t.docHandoverDate && !promptAdminPin(`reopen handed-over tour ${t.id}`)) return;
+      t.status = 'active';
+      saveState(); closeModal(); renderDashboard();
+    }
     function adminCancel(id) {
       const t = window.AppState.tours.find(x => x.id === id);
       if (!t) return;
-      const pw = prompt(`Enter Admin Password to CANCEL tour ${t.id} (${t.status}):`);
-      if (pw === null) return;
-      if (pw.trim() !== String(window.AppState.settings.adminPassword || '123456').trim()) {
-        return showToast('Incorrect password! Cancel denied.', 'error');
-      }
+      if (!promptAdminPin(`CANCEL tour ${t.id} (${t.status})`)) return;
       t.status = 'cancelled';
       saveState();
       closeModal();

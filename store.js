@@ -24,14 +24,17 @@ function getStorageKey() {
   return auth?.workspaceId ? `${STORAGE_KEY_PREFIX}${auth.workspaceId}` : `${STORAGE_KEY_PREFIX}guest`;
 }
 
+function formatLocalDate(dt = new Date()) {
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const day = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 function todayStr() {
   const testDate = window.AppState?.settings?.testDate;
   if (testDate) return testDate;
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return formatLocalDate(new Date());
 }
 
 function monthStr(dateStr) {
@@ -258,9 +261,13 @@ function loadState() {
   }
 }
 
-function saveState() {
+function saveState(opts = {}) {
   const auth = getAuthSessionRaw();
   if (!auth?.workspaceId) return; // Do not persist guest/unauthenticated state
+  if (!opts.skipRemotePush) {
+    window.AppState.meta = window.AppState.meta || {};
+    window.AppState.meta.updatedAt = Date.now();
+  }
   const key = getStorageKey();
   try {
     const json = JSON.stringify(window.AppState);
@@ -279,7 +286,9 @@ function saveState() {
   } catch (err) {
     console.error('Failed to save state:', err);
   }
-  if (typeof scheduleRealtimePush === 'function') scheduleRealtimePush();
+  if (!opts.skipRemotePush && typeof scheduleRealtimePush === 'function') {
+    scheduleRealtimePush();
+  }
 }
 
 window.AppState = loadState();
@@ -328,10 +337,19 @@ function setSyncStatus(st, errMsg = '') {
   window.dispatchEvent(new CustomEvent('golanka-sync-update'));
 }
 
-function applyRemotePayload(row) {
+function applyRemotePayload(row, opts = {}) {
   if (!row || !row.payload) return;
-  if (row.updated_by === DEVICE_ID) return;
-  if (row.updated_at && Number(row.updated_at) <= _lastRemoteTs) return;
+  const remoteTs = Number(row.updated_at) || 0;
+  if (opts.initialPull) {
+    const localTs = Number(window.AppState?.meta?.updatedAt) || 0;
+    if (localTs > remoteTs) {
+      if (typeof scheduleRealtimePush === 'function') scheduleRealtimePush();
+      return;
+    }
+  } else {
+    if (row.updated_by === DEVICE_ID) return;
+    if (remoteTs && remoteTs <= _lastRemoteTs) return;
+  }
   try {
     const parsed = typeof row.payload === 'string' ? JSON.parse(row.payload) : row.payload;
     const merged = normalizeBackupData(parsed);
@@ -342,8 +360,12 @@ function applyRemotePayload(row) {
       merged.settings.supabaseKey = window.AppState.settings.supabaseKey;
       merged.settings.syncRoom = window.AppState.settings.syncRoom;
     }
+    merged.meta = merged.meta || {};
+    if (remoteTs > (Number(merged.meta.updatedAt) || 0)) {
+      merged.meta.updatedAt = remoteTs;
+    }
     window.AppState = merged;
-    _lastRemoteTs = Number(row.updated_at) || Date.now();
+    _lastRemoteTs = remoteTs || Date.now();
     if (getAuthSessionRaw()?.workspaceId) {
       localStorage.setItem(getStorageKey(), JSON.stringify(window.AppState));
     }
@@ -396,7 +418,7 @@ async function initRealtimeSync() {
       .maybeSingle();
 
     if (error) throw error;
-    if (data) applyRemotePayload(data);
+    if (data) applyRemotePayload(data, { initialPull: true });
 
     // 2. Real-time WebSocket subscription
     if (_sbChannel) {
@@ -439,6 +461,8 @@ async function pushRealtimeSync() {
     const copy = structuredClone(window.AppState);
     delete copy.session;
     const now = Date.now();
+    copy.meta = copy.meta || {};
+    copy.meta.updatedAt = now;
     const { error } = await _sbClient
       .from('golanka_sync')
       .upsert({
@@ -528,7 +552,30 @@ function setAuthSession(role, driverName = null, extra = {}) {
   localStorage.setItem(SESSION_AUTH_KEY, JSON.stringify(payload));
   window.AppState.session.role = role;
   window.AppState.session.driverName = driverName;
-  saveState();
+  saveState({ skipRemotePush: true });
+}
+
+function verifyAdminPinValue(input) {
+  const val = String(input ?? '').trim();
+  if (!val) return false;
+  const s = window.AppState?.settings || {};
+  const valid = new Set(
+    [s.quickPin, s.adminPassword, s.paymentPin]
+      .map(x => String(x || '').trim())
+      .filter(Boolean)
+  );
+  if (valid.size === 0) valid.add('1234');
+  return valid.has(val);
+}
+
+function promptAdminPin(actionLabel = 'continue') {
+  const pw = prompt(`Enter Admin Quick PIN / Passcode to ${actionLabel}:`);
+  if (pw === null) return false;
+  if (!verifyAdminPinValue(pw)) {
+    if (typeof showToast === 'function') showToast('Incorrect Admin PIN / Passcode!', 'error');
+    return false;
+  }
+  return true;
 }
 
 function clearAuthSession() {
@@ -1087,6 +1134,7 @@ async function switchAccountType(newType) {
   }
   window.AppState.settings.accountType = newType;
   setAuthSession(auth.role, auth.driverName, { accountType: newType });
+  saveState();
 }
 
 /* ============ 3-WRONG-PIN 30s LOCKOUT ============ */
@@ -1126,7 +1174,7 @@ function seedDemoData() {
   const d = (offset) => {
     const dt = new Date(now);
     dt.setDate(dt.getDate() + offset);
-    return dt.toISOString().slice(0, 10);
+    return formatLocalDate(dt);
   };
 
   const state = defaultState();

@@ -166,6 +166,7 @@ function tourAggregates(tour, settings = window.AppState.settings) {
   let totalFoodAndRoom = 0;
   let totalFuelLiters = 0;
   let highestDayKm = Number(tour.startKm) || 0;
+  let lowestDayKm = Infinity;
   let pendingEntries = 0;
 
   for (const d of days) {
@@ -186,8 +187,10 @@ function tourAggregates(tour, settings = window.AppState.settings) {
         }
       }
     }
-    if (d.odometer && Number(d.odometer) > highestDayKm) {
-      highestDayKm = Number(d.odometer);
+    if (d.odometer && Number(d.odometer) > 0) {
+      const dOdo = Number(d.odometer);
+      if (dOdo > highestDayKm) highestDayKm = dOdo;
+      if (dOdo < lowestDayKm) lowestDayKm = dOdo;
     }
   }
 
@@ -219,11 +222,14 @@ function tourAggregates(tour, settings = window.AppState.settings) {
   const afterWastage = profit - wastage;
 
   // KM & Efficiency
-  const startKm = Number(tour.startKm) || 0;
+  const skipVehicle = isVehicleCCC(tour) || isTempDriverTour(tour);
+  const startKm = Number(tour.startKm) > 0
+    ? Number(tour.startKm)
+    : (lowestDayKm < Infinity ? lowestDayKm : 0);
   const endKm = Number(tour.endKm) || 0;
   const maxKm = Math.max(endKm, highestDayKm);
-  const km = startKm > 0 && maxKm > startKm ? (maxKm - startKm) : 0;
-  const efficiency = totalFuelLiters > 0 && km > 0 ? (km / totalFuelLiters) : 0;
+  const km = skipVehicle ? 0 : (startKm > 0 && maxKm > startKm ? (maxKm - startKm) : 0);
+  const efficiency = (!skipVehicle && totalFuelLiters > 0 && km > 0) ? (km / totalFuelLiters) : 0;
 
   return {
     totalExpenses,
@@ -436,13 +442,16 @@ function buildCashBook(state = window.AppState, period = 'thismonth') {
     }
     if (tour.paymentReceived) {
       const agg = tourAggregates(tour, state.settings);
-      if (agg.receivable > 0) {
+      const paidAmt = (tour.paymentReceivedAmount !== undefined && tour.paymentReceivedAmount !== null)
+        ? (Number(tour.paymentReceivedAmount) || 0)
+        : agg.receivable;
+      if (paidAmt > 0) {
         rows.push({
           date: tour.paymentReceivedDate || tour.endDate,
           type: 'in',
           category: 'Package Payment',
           description: `${tour.id} — Final settlement`,
-          amount: agg.receivable
+          amount: paidAmt
         });
       }
     }
@@ -499,9 +508,8 @@ function buildCashBook(state = window.AppState, period = 'thismonth') {
   rows.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
 
   const curMonth = todayStr().slice(0, 7);
-  const d = new Date(todayStr() + 'T00:00:00');
-  d.setMonth(d.getMonth() - 1);
-  const lastMonth = d.toISOString().slice(0, 7);
+  const [cy, cm] = curMonth.split('-').map(Number);
+  const lastMonth = cm === 1 ? `${cy - 1}-12` : `${cy}-${String(cm - 1).padStart(2, '0')}`;
 
   let openingBalance = 0;
   const filtered = [];

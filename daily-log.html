@@ -9,11 +9,11 @@
   <link rel="apple-touch-icon" href="assets/images/app-icon.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="GoLanka" />
+  <meta name="apple-mobile-web-app-title" content="Tourism Guide" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' };</script>
   <script>try{const a=JSON.parse(sessionStorage.getItem('golanka_auth_session')||localStorage.getItem('golanka_auth_session')||'null');const k=a?.workspaceId?('tg_state_v2_'+a.workspaceId):'tg_state_v2_guest';const s=JSON.parse(localStorage.getItem(k)||'null');if(s?.settings?.theme==='dark')document.documentElement.classList.add('dark');}catch{}</script>
-  <link rel="stylesheet" href="assets/css/styles.css" />
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261228" />
 </head>
 <body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
   <div id="app-navbar"></div>
@@ -102,7 +102,7 @@
               </div>
             </div>
             <div id="dl-odometer-wrap">
-              <label class="text-xs font-semibold text-slate-500">Ending Odometer Today (KM)</label>
+              <label class="text-xs font-semibold text-slate-500">Today's Odometer (KM)</label>
               <div class="flex gap-2 mt-1">
                 <input id="dl-odometer" type="number" inputmode="numeric" placeholder="Required for daily salary" class="flex-1 min-w-0 px-3.5 py-2.5 min-h-[44px] rounded-xl border font-mono-num dark:bg-slate-800 dark:border-slate-700 text-sm" />
                 <button onclick="saveTelemetry()" class="px-4 py-2.5 min-h-[44px] shrink-0 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">Save</button>
@@ -192,10 +192,10 @@
     </div>
   </main>
 
-  <script src="assets/js/store.js?v=20261227"></script>
-  <script src="assets/js/calculations.js?v=20261227"></script>
-  <script src="assets/js/accommodations.js?v=20261227"></script>
-  <script src="assets/js/ui.js?v=20261227"></script>
+  <script src="assets/js/store.js?v=20261228"></script>
+  <script src="assets/js/calculations.js?v=20261228"></script>
+  <script src="assets/js/accommodations.js?v=20261228"></script>
+  <script src="assets/js/ui.js?v=20261228"></script>
   <script>
     let auth = null;
     let currentTour = null;
@@ -230,11 +230,7 @@
     }
 
     function unlockEndedTour() {
-      const pw = prompt(`Tour ${currentTour.id} is Ended (Locked).\nEnter Admin Password to edit logs:`);
-      if (pw === null) return;
-      if (pw.trim() !== String(window.AppState.settings.adminPassword || '123456').trim()) {
-        return showToast('Incorrect password!', 'error');
-      }
+      if (!promptAdminPin(`unlock ended tour ${currentTour.id} logs`)) return;
       unlockedEndedTours[currentTour.id] = true;
       renderDay();
       showToast(`Unlocked ${currentTour.id} for editing. Click Save & Lock when done.`, 'success');
@@ -444,13 +440,16 @@
       } else if (locked) {
         badges.push('<span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">🔒 Locked</span>');
       }
+      const isTemp = typeof isTempDriverTour === 'function' && isTempDriverTour(currentTour);
+      const ccc = (typeof isVehicleCCC === 'function' && isVehicleCCC(currentTour)) || isTemp;
+
       if (day?.flightMark) badges.push('<span class="px-3 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-700">✈️ Flight Mark (Expenses Excluded)</span>');
-      if (currentTour.auditDay === currentDate) badges.push('<span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">📸 Audit Day</span>');
+      if (!ccc && currentTour.auditDay === currentDate) badges.push('<span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">📸 Audit Day</span>');
       document.getElementById('dl-status-badges').innerHTML = badges.join('');
 
       // Audit banner
       const auditBanner = document.getElementById('audit-banner');
-      if (currentTour.auditDay === currentDate) {
+      if (!ccc && currentTour.auditDay === currentDate) {
         auditBanner.classList.remove('hidden');
         document.getElementById('audit-status-pill').textContent = currentTour.auditSubmitted ? 'Submitted & Locked' : 'Required Today';
       } else {
@@ -461,9 +460,6 @@
         document.getElementById('admin-flight-wrap').classList.remove('hidden');
         document.getElementById('admin-nosal-wrap').classList.remove('hidden');
       }
-
-      const isTemp = typeof isTempDriverTour === 'function' && isTempDriverTour(currentTour);
-      const ccc = (typeof isVehicleCCC === 'function' && isVehicleCCC(currentTour)) || isTemp;
       document.getElementById('dl-telemetry-title').textContent = isTemp ? '📍 Route & Location (Temp Driver)' : (ccc ? '📍 Route & Location (CCC)' : '📍 Route, Odometer & Fuel Gauge');
       document.getElementById('dl-odometer-wrap').classList.toggle('hidden', ccc);
       document.getElementById('dl-fuel-wrap').classList.toggle('hidden', ccc);
@@ -642,7 +638,8 @@
       const file = document.getElementById('audit-photo-input').files[0];
       if (!file) return showToast('Please attach a live dashboard photo!', 'error');
       const day = getDayObj(true);
-      if (!day.odometer) return showToast('Please enter & save today’s odometer first!', 'error');
+      const skipVehicle = (typeof isVehicleCCC === 'function' && isVehicleCCC(currentTour)) || (typeof isTempDriverTour === 'function' && isTempDriverTour(currentTour));
+      if (!skipVehicle && !day.odometer) return showToast('Please enter & save today’s odometer first!', 'error');
       currentTour.auditSubmitted = true;
       saveState();
       renderDay();
@@ -658,18 +655,56 @@
         const data = await res.json();
         if (!data.length) return showToast('Location not found on map', 'error');
         const destLat = data[0].lat, destLon = data[0].lon;
-        // Estimate from Colombo (6.9271, 79.8612) or previous day
-        const osrm = await fetch(`https://router.project-osrm.org/route/v1/driving/79.8612,6.9271;${destLon},${destLat}?overview=false`);
+
+        const prevDates = Object.keys(currentTour.days || {}).filter(dk => dk < currentDate).sort().reverse();
+        const prevOdoDay = prevDates.map(dk => currentTour.days[dk]).find(d => d?.odometer && Number(d.odometer) > 0);
+        const prevLocDay = prevDates.map(dk => currentTour.days[dk]).find(d => d?.location && String(d.location).trim());
+
+        let startLon = 79.8612, startLat = 6.9271;
+        if (prevLocDay) {
+          try {
+            const pRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(prevLocDay.location + ', Sri Lanka')}&limit=1`);
+            const pData = await pRes.json();
+            if (pData.length) {
+              startLat = pData[0].lat;
+              startLon = pData[0].lon;
+            }
+          } catch {}
+        }
+
+        const osrm = await fetch(`https://router.project-osrm.org/route/v1/driving/${startLon},${startLat};${destLon},${destLat}?overview=false`);
         const rData = await osrm.json();
         const distKm = Math.round((rData.routes?.[0]?.distance || 0) / 1000);
-        const prevOdo = Number(currentTour.startKm) || 45000;
-        const isFirstStop = Object.keys(currentTour.days || {}).length <= 1;
+        const prevOdo = prevOdoDay ? Number(prevOdoDay.odometer) : (Number(currentTour.startKm) || getHighestOdometer(window.AppState) || 45000);
+        const isFirstStop = prevDates.length === 0;
         const buffer = isFirstStop ? 0 : (Number(window.AppState.settings.cityTourKm) || 30);
         document.getElementById('dl-odometer').value = prevOdo + distKm + buffer;
-        showToast(`Estimated ${distKm} km + ${buffer} km city buffer!`, 'success');
+        showToast(`Estimated ${distKm} km + ${buffer} km city buffer${prevLocDay ? ` (from ${prevLocDay.location})` : ''}!`, 'success');
       } catch {
         showToast('Could not reach OSRM routing service.', 'error');
       }
+    }
+
+    function deleteExpense(expId) {
+      if (isDayLocked()) return showToast('Day is locked!', 'error');
+      if (!confirm('Delete this expense entry?')) return;
+      const day = getDayObj(false);
+      if (!day || !Array.isArray(day.expenses)) return;
+      day.expenses = day.expenses.filter(e => e.id !== expId);
+      saveState();
+      renderDay();
+      showToast('Expense deleted', 'info');
+    }
+
+    function deleteIncome(incId) {
+      if (isDayLocked()) return showToast('Day is locked!', 'error');
+      if (!confirm('Delete this income entry?')) return;
+      const day = getDayObj(false);
+      if (!day || !Array.isArray(day.income)) return;
+      day.income = day.income.filter(i => i.id !== incId);
+      saveState();
+      renderDay();
+      showToast('Income deleted', 'info');
     }
 
     function renderLists(day) {
@@ -677,26 +712,33 @@
       const incEl = document.getElementById('income-list');
       const expenses = day?.expenses || [];
       const income = day?.income || [];
+      const locked = isDayLocked();
 
       expEl.innerHTML = expenses.map(e => `
-        <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-xs">
-          <div>
+        <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-xs">
+          <div class="min-w-0">
             <span class="font-bold">${e.category}</span>
             ${e.status === 'pending' ? '<span class="ml-2 px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 font-bold text-[10px]">PENDING</span>' : ''}
-            <div class="text-slate-400">${e.note || ''}</div>
+            <div class="text-slate-400 truncate">${e.note || ''}</div>
           </div>
-          <span class="font-mono-num font-bold">${fmtRs(e.amount)}</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-mono-num font-bold">${fmtRs(e.amount)}</span>
+            ${!locked ? `<button type="button" onclick="deleteExpense('${e.id}')" title="Delete expense" class="w-6 h-6 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-500 hover:bg-rose-100 font-bold text-xs flex items-center justify-center">✕</button>` : ''}
+          </div>
         </div>
       `).join('') || '<p class="text-xs text-slate-400">No expenses logged today.</p>';
 
       incEl.innerHTML = income.map(i => `
-        <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-xs">
-          <div>
+        <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-xs">
+          <div class="min-w-0">
             <span class="font-bold">${i.category}</span>
             ${i.status === 'pending' ? '<span class="ml-2 px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 font-bold text-[10px]">PENDING</span>' : ''}
-            <div class="text-slate-400">${i.note || ''}</div>
+            <div class="text-slate-400 truncate">${i.note || ''}</div>
           </div>
-          <span class="font-mono-num font-bold text-emerald-600 dark:text-emerald-400">${fmtRs(i.amount)}</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-mono-num font-bold text-emerald-600 dark:text-emerald-400">${fmtRs(i.amount)}</span>
+            ${!locked ? `<button type="button" onclick="deleteIncome('${i.id}')" title="Delete income" class="w-6 h-6 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-500 hover:bg-rose-100 font-bold text-xs flex items-center justify-center">✕</button>` : ''}
+          </div>
         </div>
       `).join('') || '<p class="text-xs text-slate-400">No income logged today.</p>';
     }
@@ -709,7 +751,7 @@
       const dt = ds.totals;
       const badge = document.getElementById('sal-eligible-badge');
       const isTemp = typeof isTempDriverTour === 'function' && isTempDriverTour(currentTour);
-      badge.textContent = isTemp ? 'Temp Driver • No Daily Calc' : (ds.eligible ? '✓ Salary Eligible' : 'Enter Odometer');
+      badge.textContent = isTemp ? 'Temp Driver • No Daily Calc' : (ds.eligible ? '✓ Salary Eligible' : (currentDate > todayStr() ? 'Future Date' : 'Enter Odometer'));
       badge.className = `px-2.5 py-1 rounded-full text-[11px] font-bold ${isTemp ? 'bg-slate-700 text-slate-200' : (ds.eligible ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300')}`;
 
       const solo = isSoloAccount();

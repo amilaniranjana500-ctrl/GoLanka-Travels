@@ -137,6 +137,7 @@ function renderNavbar(activePage) {
               <span id="nav-sync-dot" class="w-1.5 h-1.5 rounded-full shrink-0 ${window.SyncStatus === 'connected' ? 'bg-emerald-500' : (window.SyncStatus === 'connecting' ? 'bg-amber-400 animate-pulse' : 'bg-slate-400')}"></span>
               <span id="nav-sync-text" class="truncate">${window.SyncStatus === 'connected' ? 'Live Synced' : (window.SyncStatus === 'connecting' ? 'Connecting...' : (window.SyncStatus === 'offline' ? 'Offline' : 'Local Mode'))}</span>
             </div>
+          </div>
           </a>
         </div>
 
@@ -193,11 +194,12 @@ function enforceDriverPreTripGate(auth) {
     return;
   }
   const state = window.AppState;
-  const today = typeof todayStr === 'function' ? todayStr() : new Date().toISOString().slice(0, 10);
+  const today = typeof todayStr === 'function'
+    ? todayStr()
+    : (typeof formatLocalDate === 'function' ? formatLocalDate() : (() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; })());
   const activeTour = (state?.tours || []).find(t =>
     t.status === 'active' &&
-    t.assignedGuide === auth.driverName &&
-    (!t.endDate || today <= t.endDate)
+    t.assignedGuide === auth.driverName
   );
 
   if (!activeTour) {
@@ -336,12 +338,13 @@ function submitDriverPreTripGate(e) {
     return showToast('Please select the Fuel Level (0–10).', 'error');
   }
 
-  const today = typeof todayStr === 'function' ? todayStr() : new Date().toISOString().slice(0, 10);
+  const today = typeof todayStr === 'function'
+    ? todayStr()
+    : (typeof formatLocalDate === 'function' ? formatLocalDate() : (() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; })());
   const state = window.AppState;
   const activeTour = (state?.tours || []).find(t =>
     t.status === 'active' &&
-    t.assignedGuide === auth.driverName &&
-    (!t.endDate || today <= t.endDate)
+    t.assignedGuide === auth.driverName
   );
 
   if (activeTour) {
@@ -475,10 +478,17 @@ function openPaysheetPdf({ payPeriod = '', paidOn = '', rows = [], totalSalary =
 function checkHousekeepingReminders() {
   const auth = getAuthSession();
   if (!auth) return;
+  if (auth.role === 'guide' && String(auth.driverName || '').trim().toLowerCase() === 'temporary driver') return;
   const now = new Date();
   const hr = now.getHours();
   const today = todayStr();
-  const activeTours = window.AppState.tours.filter(t => t.status === 'active');
+  const activeTours = (window.AppState.tours || []).filter(t => {
+    if (t.status !== 'active') return false;
+    if (auth.role === 'guide' && t.assignedGuide !== auth.driverName) return false;
+    if (typeof isVehicleCCC === 'function' && isVehicleCCC(t)) return false;
+    if (typeof isTempDriverTour === 'function' && isTempDriverTour(t)) return false;
+    return true;
+  });
   if (activeTours.length === 0) return;
 
   const missingToday = activeTours.some(t => !t.days || !t.days[today]);
