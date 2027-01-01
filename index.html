@@ -13,7 +13,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' };</script>
   <script>try{const a=JSON.parse(sessionStorage.getItem('golanka_auth_session')||localStorage.getItem('golanka_auth_session')||'null');const k=a?.workspaceId?('tg_state_v2_'+a.workspaceId):'tg_state_v2_guest';const s=JSON.parse(localStorage.getItem(k)||'null');if(s?.settings?.theme==='dark')document.documentElement.classList.add('dark');}catch{}</script>
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261228" />
+  <link rel="stylesheet" href="assets/css/styles.css?v=20270101" />
 </head>
 <body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
 
@@ -42,7 +42,7 @@
   </div>
 
   <!-- Top Bar -->
-  <header class="max-w-6xl w-full mx-auto px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-3 sm:py-5 flex flex-wrap items-center justify-between gap-3 animate-fade-up">
+  <header class="max-w-6xl w-full mx-auto px-4 sm:px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 sm:py-5 flex flex-wrap items-center justify-center sm:justify-between gap-3 animate-fade-up">
     <div class="flex items-center gap-2.5 sm:gap-3">
       <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl overflow-hidden bg-white flex items-center justify-center shadow-md shrink-0">
         <img src="assets/images/app-icon-192.png" alt="GoLanka" class="w-full h-full object-cover" />
@@ -55,10 +55,10 @@
   </header>
 
   <!-- Main Content -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-5 py-4 sm:py-6 lg:py-10 grid lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-5 py-2 sm:py-6 lg:py-10 grid lg:grid-cols-12 gap-4 lg:gap-8 items-center">
 
-    <!-- Left Editorial Sri Lanka Showcase (Below login on mobile) -->
-    <section class="order-2 lg:order-1 lg:col-span-7 space-y-5 sm:space-y-6 animate-fade-up stagger-1">
+    <!-- Left Editorial Sri Lanka Showcase (Desktop only so mobile lands straight on Sign In) -->
+    <section class="hidden lg:block order-2 lg:order-1 lg:col-span-7 space-y-5 sm:space-y-6 animate-fade-up stagger-1">
       <div class="soft-pill inline-flex items-center gap-2 px-4 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
         Ayubowan • Multi-Page Tour Operations
@@ -366,8 +366,8 @@
     </section>
   </main>
 
-  <script src="assets/js/store.js?v=20261228"></script>
-  <script src="assets/js/ui.js?v=20261228"></script>
+  <script src="assets/js/store.js?v=20270101"></script>
+  <script src="assets/js/ui.js?v=20270101"></script>
   <script>
     let currentTab = 'signin';
     let selectedAccountType = 'solo';

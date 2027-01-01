@@ -55,13 +55,13 @@ function openModal(title, bodyHtml, maxWidth = 'max-w-lg') {
   root.id = 'golanka-modal';
   root.className = 'fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-sm';
   root.innerHTML = `
-    <div class="animate-fade-scale bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl shadow-2xl w-full ${maxWidth} max-h-[92vh] sm:max-h-[90vh] flex flex-col overflow-hidden">
+    <div class="mobile-sheet bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl shadow-2xl w-full ${maxWidth} max-h-[88vh] sm:max-h-[90vh] flex flex-col overflow-hidden">
       <div class="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 sm:hidden shrink-0"></div>
-      <div class="flex items-center justify-between px-5 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 dark:border-slate-800 shrink-0">
+      <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-100 dark:border-slate-800 shrink-0">
         <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate pr-2">${title}</h3>
         <button onclick="closeModal()" class="w-9 h-9 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500 transition shrink-0">✕</button>
       </div>
-      <div class="p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] overflow-y-auto">${bodyHtml}</div>
+      <div class="p-4 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] overflow-y-auto">${bodyHtml}</div>
     </div>
   `;
   root.addEventListener('click', (e) => {
@@ -87,7 +87,7 @@ function renderNavbar(activePage) {
       icon: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V19a2 2 0 002 2h10a2 2 0 002-2V9.5"/>'
     },
     {
-      id: 'daily-log', label: 'Daily Log', href: 'daily-log.html', show: true,
+      id: 'daily-log', label: 'Log', href: 'daily-log.html', show: true,
       icon: '<path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/>'
     },
     {
@@ -121,7 +121,7 @@ function renderNavbar(activePage) {
 
   navContainer.innerHTML = `
     <header class="sticky top-0 z-40 pt-[env(safe-area-inset-top)] bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-b border-slate-200/70 dark:border-slate-800/70 no-print">
-      <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-13 min-h-[52px] sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
         <div class="flex items-center gap-2 min-w-0">
           ${activePage !== 'dashboard' ? `
             <button type="button" onclick="goBackPage()" title="Back" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 transition active:scale-95 shrink-0">
@@ -154,15 +154,12 @@ function renderNavbar(activePage) {
           `).join('')}
         </nav>
 
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <div class="hidden sm:block">${roleBadge}</div>
-          <a href="settings.html" title="Settings" class="md:hidden w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition ${activePage === 'settings' ? 'ring-2 ring-blue-500 text-blue-600' : ''}">
-            ${navSvg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>', 'w-4 h-4')}
-          </a>
-          <button onclick="toggleTheme()" title="Toggle Theme" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition">
+          <button onclick="toggleTheme()" title="Toggle Theme" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition text-sm">
             <span id="theme-icon">${themeIcon}</span>
           </button>
-          <button onclick="logoutUser()" class="px-3.5 py-2 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition">
+          <button onclick="logoutUser()" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition">
             Logout
           </button>
         </div>
@@ -170,14 +167,14 @@ function renderNavbar(activePage) {
     </header>
 
     <!-- Mobile Fixed Floating Glass Bottom App Bar (Outside header so backdrop-blur doesn't trap fixed positioning on iOS) -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 z-50 px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-1 pointer-events-none no-print">
-      <div class="pointer-events-auto flex items-center justify-around rounded-[26px] border border-white/60 dark:border-white/15 bg-white/75 dark:bg-slate-900/75 backdrop-blur-2xl shadow-[0_8px_32px_rgba(15,23,42,0.18)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.55)] px-1.5 py-1.5">
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-50 px-2.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 pointer-events-none no-print">
+      <div class="pointer-events-auto flex items-center justify-around rounded-[24px] border border-white/65 dark:border-white/15 bg-white/82 dark:bg-slate-900/82 backdrop-blur-2xl shadow-[0_8px_28px_rgba(15,23,42,0.16)] dark:shadow-[0_8px_28px_rgba(0,0,0,0.55)] px-1 py-1">
         ${navItems.map(item => `
-          <a href="${item.href}" class="flex flex-col items-center justify-center gap-0.5 flex-1 max-w-[84px] min-h-[48px] px-2 py-1 rounded-2xl text-[10px] font-bold transition active:scale-95 ${
+          <a href="${item.href}" class="flex flex-col items-center justify-center gap-0.5 flex-1 min-w-0 min-h-[46px] px-1 py-1 rounded-2xl text-[10px] font-bold transition active:scale-95 ${
             activePage === item.id ? 'text-blue-600 dark:text-blue-400 bg-blue-500/15 dark:bg-blue-400/20 shadow-inner' : 'text-slate-600 dark:text-slate-300'
           }">
-            <span>${navSvg(item.icon, 'w-[22px] h-[22px]')}</span>
-            <span class="truncate">${item.label}</span>
+            <span>${navSvg(item.icon, 'w-[21px] h-[21px]')}</span>
+            <span class="truncate max-w-full">${item.label}</span>
           </a>
         `).join('')}
       </div>
