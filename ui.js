@@ -3,17 +3,25 @@
    ========================================================================== */
 
 function applyTheme() {
-  const theme = window.AppState?.settings?.theme || 'light';
-  document.documentElement.classList.toggle('dark', theme === 'dark');
+  if (!localStorage.getItem('tg_theme_v2_set')) {
+    if (window.AppState?.settings) window.AppState.settings.theme = 'glass';
+    localStorage.setItem('tg_theme_v2_set', '1');
+  }
+  const theme = window.AppState?.settings?.theme || 'glass';
+  const isLight = theme === 'light';
+  document.documentElement.classList.toggle('dark', !isLight);
+  document.documentElement.classList.toggle('theme-glass', !isLight);
 }
 
 function toggleTheme() {
-  window.AppState.settings.theme = window.AppState.settings.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('tg_theme_v2_set', '1');
+  const cur = window.AppState?.settings?.theme || 'glass';
+  window.AppState.settings.theme = cur === 'light' ? 'glass' : 'light';
   saveState();
   applyTheme();
   const icon = document.getElementById('theme-icon');
   if (icon) {
-    icon.textContent = window.AppState.settings.theme === 'dark' ? '☀️' : '🌙';
+    icon.textContent = window.AppState.settings.theme === 'light' ? '🌙' : '☀️';
   }
 }
 
@@ -55,7 +63,7 @@ function openModal(title, bodyHtml, maxWidth = 'max-w-lg') {
   root.id = 'golanka-modal';
   root.className = 'fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-sm';
   root.innerHTML = `
-    <div class="mobile-sheet bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl shadow-2xl w-full ${maxWidth} max-h-[88vh] sm:max-h-[90vh] flex flex-col overflow-hidden">
+    <div class="mobile-sheet glass-modal-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl shadow-2xl w-full ${maxWidth} max-h-[88vh] sm:max-h-[90vh] flex flex-col overflow-hidden">
       <div class="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 sm:hidden shrink-0"></div>
       <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-100 dark:border-slate-800 shrink-0">
         <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate pr-2">${title}</h3>
@@ -113,14 +121,14 @@ function renderNavbar(activePage) {
 
   const rawCo = window.AppState.settings.companyName;
   const companyName = (!rawCo || rawCo === 'GoLanka Travels') ? 'Tourism Guide' : rawCo;
-  const themeIcon = window.AppState.settings.theme === 'dark' ? '☀️' : '🌙';
+  const themeIcon = (window.AppState.settings.theme || 'glass') === 'light' ? '🌙' : '☀️';
   const soloMode = typeof isSoloAccount === 'function' && isSoloAccount();
   const roleBadge = isAdmin
     ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold ${soloMode ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'}">${soloMode ? 'Solo Admin' : 'Company Admin'}</span>`
     : `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">Guide: ${auth.driverName}</span>`;
 
   navContainer.innerHTML = `
-    <header class="sticky top-0 z-40 pt-[env(safe-area-inset-top)] bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-b border-slate-200/70 dark:border-slate-800/70 no-print">
+    <header class="sticky top-0 z-40 pt-[env(safe-area-inset-top)] glass-header backdrop-blur-xl border-b border-slate-200/70 dark:border-slate-800/70 no-print">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-13 min-h-[52px] sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
         <div class="flex items-center gap-2 min-w-0">
           ${activePage !== 'dashboard' ? `
@@ -128,24 +136,24 @@ function renderNavbar(activePage) {
               ${navSvg('<path d="M15 18l-6-6 6-6"/>', 'w-5 h-5')}
             </button>` : ''}
           <a href="dashboard.html" class="flex items-center gap-2.5 sm:gap-3 group min-w-0">
-          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl overflow-hidden bg-white flex items-center justify-center shadow-sm group-hover:scale-105 transition shrink-0">
+          <div class="logo-badge-bg w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl overflow-hidden bg-white flex items-center justify-center shadow-sm group-hover:scale-105 transition shrink-0">
             <img src="assets/images/app-icon-192.png" alt="GL" class="w-full h-full object-cover" />
           </div>
           <div class="min-w-0">
             <div class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-tight truncate">${companyName}</div>
             <div class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-              <span id="nav-sync-dot" class="w-1.5 h-1.5 rounded-full shrink-0 ${window.SyncStatus === 'connected' ? 'bg-emerald-500' : (window.SyncStatus === 'connecting' ? 'bg-amber-400 animate-pulse' : 'bg-slate-400')}"></span>
+              <span id="nav-sync-dot" class="w-2 h-2 rounded-full shrink-0 ${window.SyncStatus === 'connected' ? 'glow-dot-green' : (window.SyncStatus === 'connecting' ? 'bg-amber-400 animate-pulse' : 'bg-slate-400')}"></span>
               <span id="nav-sync-text" class="truncate">${window.SyncStatus === 'connected' ? 'Live Synced' : (window.SyncStatus === 'connecting' ? 'Connecting...' : (window.SyncStatus === 'offline' ? 'Offline' : 'Local Mode'))}</span>
             </div>
           </div>
           </a>
         </div>
 
-        <nav class="hidden md:flex items-center gap-1 bg-slate-100/90 dark:bg-slate-800/70 p-1 rounded-2xl">
+        <nav class="hidden md:flex items-center gap-1 glass-dock p-1 rounded-full">
           ${navItems.map(item => `
-            <a href="${item.href}" class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
+            <a href="${item.href}" class="px-4 py-2 rounded-full text-xs font-bold transition flex items-center gap-2 ${
               activePage === item.id
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm'
+                ? 'bg-white/20 text-white shadow-sm'
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }">
               <span>${navSvg(item.icon, 'w-4 h-4')}</span>
@@ -168,10 +176,10 @@ function renderNavbar(activePage) {
 
     <!-- Mobile Fixed Floating Glass Bottom App Bar (Outside header so backdrop-blur doesn't trap fixed positioning on iOS) -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 z-50 px-2.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 pointer-events-none no-print">
-      <div class="pointer-events-auto flex items-center justify-around rounded-[24px] border border-white/65 dark:border-white/15 bg-white/82 dark:bg-slate-900/82 backdrop-blur-2xl shadow-[0_8px_28px_rgba(15,23,42,0.16)] dark:shadow-[0_8px_28px_rgba(0,0,0,0.55)] px-1 py-1">
+      <div class="pointer-events-auto glass-dock flex items-center justify-around rounded-full px-1.5 py-1.5">
         ${navItems.map(item => `
-          <a href="${item.href}" class="flex flex-col items-center justify-center gap-0.5 flex-1 min-w-0 min-h-[46px] px-1 py-1 rounded-2xl text-[10px] font-bold transition active:scale-95 ${
-            activePage === item.id ? 'text-blue-600 dark:text-blue-400 bg-blue-500/15 dark:bg-blue-400/20 shadow-inner' : 'text-slate-600 dark:text-slate-300'
+          <a href="${item.href}" class="flex flex-col items-center justify-center gap-0.5 flex-1 min-w-0 min-h-[46px] px-1 py-1 rounded-full text-[10px] font-bold transition active:scale-95 ${
+            activePage === item.id ? 'text-white bg-white/20 shadow-inner' : 'text-slate-600 dark:text-white/65'
           }">
             <span>${navSvg(item.icon, 'w-[21px] h-[21px]')}</span>
             <span class="truncate max-w-full">${item.label}</span>
@@ -516,9 +524,19 @@ function getMergedAccommodations() {
       group = { city: cityUpper, contacts: [] };
       base.unshift(group);
     }
-    group.contacts.unshift({ phone: r.phone, note: r.note || '', customPrice: r.price || '' });
+    group.contacts.unshift({ phone: r.phone, note: r.note || '', customPrice: r.price || '', isCustom: true });
   }
   return base;
+}
+
+function deleteCustomRoom(city, phone) {
+  if (!confirm(`Delete custom room ${phone} from ${city}?`)) return;
+  const list = window.AppState?.settings?.customRooms || [];
+  window.AppState.settings.customRooms = list.filter(r => !(String(r.city || '').trim().toUpperCase() === city.toUpperCase() && String(r.phone || '').trim() === phone));
+  if (window.AppState?.settings?.roomPrices) delete window.AppState.settings.roomPrices[`${city.toUpperCase()}::${phone}`];
+  saveState();
+  renderAccommodationList(document.getElementById('acc-search')?.value || '');
+  showToast('Custom room deleted', 'info');
 }
 
 function saveRoomPrice(key, val) {
@@ -644,6 +662,7 @@ function renderAccommodationList(query = '') {
                   class="w-16 bg-transparent text-[11px] font-mono-num font-bold text-slate-900 dark:text-white focus:outline-none" />
               </div>
               <a href="tel:${c.phone}" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 text-[10px] font-bold">Call</a>
+              ${c.isCustom ? `<button type="button" onclick="deleteCustomRoom('${g.city.replace(/'/g, "\\'")}', '${c.phone.replace(/'/g, "\\'")}')" title="Delete custom room" class="w-7 h-7 rounded-lg bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 border border-rose-500/30 text-[11px] flex items-center justify-center">🗑️</button>` : ''}
             </div>
           </div>`;
         }).join('')}
@@ -802,7 +821,7 @@ window.addEventListener('golanka-sync-update', () => {
   const txt = document.getElementById('nav-sync-text');
   if (dot && txt) {
     const st = window.SyncStatus;
-    dot.className = `w-1.5 h-1.5 rounded-full shrink-0 ${st === 'connected' ? 'bg-emerald-500' : (st === 'connecting' ? 'bg-amber-400 animate-pulse' : (st === 'offline' ? 'bg-rose-500' : 'bg-slate-400'))}`;
+    dot.className = `w-2 h-2 rounded-full shrink-0 ${st === 'connected' ? 'glow-dot-green' : (st === 'connecting' ? 'bg-amber-400 animate-pulse' : (st === 'offline' ? 'bg-rose-500' : 'bg-slate-400'))}`;
     txt.textContent = st === 'connected' ? 'Live Synced' : (st === 'connecting' ? 'Connecting...' : (st === 'offline' ? 'Offline' : 'Local Mode'));
   }
 });

@@ -100,7 +100,7 @@ function defaultState() {
       supabaseUrl: 'https://ayqcazajvsgpabrzjxfz.supabase.co',
       supabaseKey: 'sb_publishable_-yOMBh3hJ539kqj8RoKZVQ_7aIxsRoy',
       syncRoom: '',
-      theme: 'light'
+      theme: 'glass'
     },
     tours: [],
     payments: [],

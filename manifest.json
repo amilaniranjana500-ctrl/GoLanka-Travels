@@ -3,8 +3,8 @@
   "short_name": "Tourism Guide",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0b1120",
-  "theme_color": "#2563eb",
+  "background_color": "#110e0c",
+  "theme_color": "#1a1512",
   "icons": [
     {
       "src": "assets/images/app-icon-192.png",

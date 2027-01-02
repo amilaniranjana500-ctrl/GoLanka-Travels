@@ -502,7 +502,7 @@ function buildCashBook(state = window.AppState, period = 'thismonth') {
     rows.push({ date: a.date, type: 'out', category: 'Admin Cost', description: a.description || 'Admin cost', amount: Number(a.amount) || 0 });
   }
   for (const m of (state.manualCashbook || [])) {
-    rows.push({ date: m.date, type: m.type === 'out' ? 'out' : 'in', category: 'Manual Entry', description: m.description || 'Manual', amount: Number(m.amount) || 0 });
+    rows.push({ id: m.id, isManual: true, date: m.date, type: m.type === 'out' ? 'out' : 'in', category: 'Manual Entry', description: m.description || 'Manual', amount: Number(m.amount) || 0 });
   }
 
   rows.sort((a, b) => (a.date || '').localeCompare(b.date || ''));

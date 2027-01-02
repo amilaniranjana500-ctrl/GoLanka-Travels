@@ -16,6 +16,170 @@ html.dark {
   --border-subtle: rgba(30, 41, 59, 0.9);
 }
 
+html.theme-glass {
+  --bg-page: #110e0c;
+  --bg-card: rgba(255, 255, 255, 0.085);
+  --text-main: #f8fafc;
+  --text-muted: rgba(248, 250, 252, 0.62);
+  --border-subtle: rgba(255, 255, 255, 0.16);
+}
+
+/* ==========================================================================
+   Ambient Smoked Frosted Glass Theme (Image 2 Smart-Home Glass Aesthetic)
+   ========================================================================== */
+html.theme-glass body {
+  background-color: #110e0c !important;
+  color: #f8fafc !important;
+  position: relative;
+}
+
+html.theme-glass body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(62% 52% at 10% 18%, rgba(196, 126, 56, 0.34) 0%, rgba(120, 74, 34, 0.12) 45%, transparent 72%),
+    radial-gradient(56% 50% at 92% 16%, rgba(88, 114, 146, 0.30) 0%, rgba(56, 74, 98, 0.12) 48%, transparent 76%),
+    radial-gradient(68% 48% at 48% 92%, rgba(128, 78, 38, 0.24) 0%, transparent 70%),
+    linear-gradient(160deg, #1b1511 0%, #141110 50%, #101318 100%);
+}
+
+html.theme-glass .soft-card,
+html.theme-glass section#dl-card-trip,
+html.theme-glass section#dl-card-expense,
+html.theme-glass section#dl-card-income {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.115) 0%, rgba(255, 255, 255, 0.055) 100%) !important;
+  backdrop-filter: blur(28px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(145%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.17) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 18px 42px -12px rgba(0, 0, 0, 0.58) !important;
+}
+
+html.theme-glass .soft-card-hover:hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 22px 48px -10px rgba(0, 0, 0, 0.65) !important;
+}
+
+html.theme-glass .soft-pill {
+  background: rgba(255, 255, 255, 0.10) !important;
+  backdrop-filter: blur(22px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.17) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 20px -6px rgba(0, 0, 0, 0.45) !important;
+  color: rgba(248, 250, 252, 0.92) !important;
+}
+
+.glass-header {
+  background: rgba(255, 255, 255, 0.85);
+}
+html.dark .glass-header {
+  background: rgba(15, 23, 42, 0.85);
+}
+html.theme-glass .glass-header {
+  background: rgba(36, 32, 30, 0.58) !important;
+  backdrop-filter: blur(32px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(160%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+
+.glass-dock {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.16);
+}
+html.dark .glass-dock {
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+}
+html.theme-glass .glass-dock {
+  background: rgba(36, 32, 30, 0.64) !important;
+  backdrop-filter: blur(32px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(160%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 14px 36px rgba(0, 0, 0, 0.62) !important;
+}
+
+.glow-dot-green {
+  background-color: #22c55e !important;
+  box-shadow: 0 0 10px #22c55e, 0 0 4px #4ade80;
+}
+
+html.theme-glass .glass-modal-panel {
+  background: linear-gradient(155deg, rgba(44, 38, 35, 0.90) 0%, rgba(28, 25, 26, 0.92) 100%) !important;
+  backdrop-filter: blur(36px) saturate(155%) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(155%) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 24px 60px rgba(0, 0, 0, 0.72) !important;
+}
+
+/* Smoked glass inner rows & pills (prevent harsh flat boxes in glass theme) */
+html.theme-glass .bg-white,
+html.theme-glass .dark\:bg-slate-900,
+html.theme-glass .bg-slate-50,
+html.theme-glass .dark\:bg-slate-800\/50,
+html.theme-glass .dark\:bg-slate-800\/60,
+html.theme-glass .dark\:bg-slate-800\/70,
+html.theme-glass .dark\:bg-slate-800\/80 {
+  background-color: rgba(255, 255, 255, 0.065) !important;
+}
+
+html.theme-glass .bg-slate-100,
+html.theme-glass .dark\:bg-slate-800,
+html.theme-glass .bg-slate-200\/75 {
+  background-color: rgba(255, 255, 255, 0.10) !important;
+}
+
+html.theme-glass .bg-slate-900,
+html.theme-glass .bg-slate-900\/95,
+html.theme-glass .bg-slate-900\/90 {
+  background-color: rgba(22, 18, 17, 0.72) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+html.theme-glass .border-slate-100,
+html.theme-glass .border-slate-200,
+html.theme-glass .border-slate-200\/70,
+html.theme-glass .border-slate-200\/80,
+html.theme-glass .dark\:border-slate-700,
+html.theme-glass .dark\:border-slate-800 {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+html.theme-glass .text-slate-900,
+html.theme-glass .dark\:text-white {
+  color: #f8fafc !important;
+}
+
+html.theme-glass .text-slate-600,
+html.theme-glass .text-slate-500,
+html.theme-glass .dark\:text-slate-300,
+html.theme-glass .dark\:text-slate-400 {
+  color: rgba(248, 250, 252, 0.68) !important;
+}
+
+html.theme-glass input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+html.theme-glass select,
+html.theme-glass textarea {
+  background-color: rgba(255, 255, 255, 0.085) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  color: #f8fafc !important;
+}
+html.theme-glass input::placeholder,
+html.theme-glass textarea::placeholder {
+  color: rgba(248, 250, 252, 0.42) !important;
+}
+html.theme-glass option {
+  background-color: #1c1816;
+  color: #f8fafc;
+}
+
+/* Keep brand/action logo badge background crisp */
+html.theme-glass .logo-badge-bg {
+  background-color: #ffffff !important;
+}
+
 html, body {
   overflow-x: clip;
   max-width: 100%;
