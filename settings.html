@@ -12,38 +12,38 @@
   <meta name="apple-mobile-web-app-title" content="Tourism Guide" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' };</script>
-  <script>try{const a=JSON.parse(sessionStorage.getItem('golanka_auth_session')||localStorage.getItem('golanka_auth_session')||'null');const k=a?.workspaceId?('tg_state_v2_'+a.workspaceId):'tg_state_v2_guest';const s=JSON.parse(localStorage.getItem(k)||'null');if(s?.settings?.theme==='dark')document.documentElement.classList.add('dark');}catch{}</script>
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261228" />
+  <script>try{const a=JSON.parse(sessionStorage.getItem('golanka_auth_session')||localStorage.getItem('golanka_auth_session')||'null');const k=a?.workspaceId?('tg_state_v2_'+a.workspaceId):'tg_state_v2_guest';const s=JSON.parse(localStorage.getItem(k)||'null');const t=!localStorage.getItem('tg_theme_v2_set')?'glass':(s?.settings?.theme||'glass');if(t!=='light'){document.documentElement.classList.add('dark','theme-glass');}}catch{document.documentElement.classList.add('dark','theme-glass');}</script>
+  <link rel="stylesheet" href="assets/css/styles.css?v=20270102" />
 </head>
 <body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
   <div id="app-navbar"></div>
 
-  <main class="max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-7 space-y-4 sm:space-y-6">
+  <main class="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-7 space-y-3.5 sm:space-y-6">
     <div class="animate-fade-up">
-      <h1 class="font-display text-2xl sm:text-3xl font-extrabold">Settings</h1>
-      <p class="text-xs sm:text-sm text-slate-500">System preferences, fleet rules, categories, security &amp; backups</p>
+      <h1 class="font-display text-xl sm:text-3xl font-extrabold">Settings</h1>
+      <p class="text-[11px] sm:text-sm text-slate-500">Preferences, fleet, security &amp; backups</p>
     </div>
 
-    <!-- Mobile-Friendly Settings Grid -->
-    <div id="set-tabs-bar" class="hidden grid grid-cols-3 sm:grid-cols-5 lg:flex lg:flex-wrap gap-2 animate-fade-up stagger-1">
-      <button onclick="setTab('general')" class="set-tab px-3 py-2.5 rounded-2xl text-xs font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 border" data-tab="general"><span>⚙️</span><span>General</span></button>
-      <button onclick="setTab('drivers')" id="set-tab-drivers" class="set-tab hidden px-3 py-2.5 rounded-2xl text-xs font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 border" data-tab="drivers"><span>🧑‍✈️</span><span>Drivers</span></button>
-      <button onclick="setTab('company')" class="set-tab px-3 py-2.5 rounded-2xl text-xs font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 border" data-tab="company"><span>🏢</span><span>Company</span></button>
-      <button onclick="setTab('theme')" class="set-tab px-3 py-2.5 rounded-2xl text-xs font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 border" data-tab="theme"><span>🎨</span><span>Theme</span></button>
-      <button onclick="setTab('locations')" class="set-tab px-3 py-2.5 rounded-2xl text-xs font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 border" data-tab="locations"><span>📍</span><span>Locations</span></button>
-      <button onclick="setTab('categories')" class="set-tab px-3 py-2.5 rounded-2xl text-xs font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 border" data-tab="categories"><span>📋</span><span>Categories</span></button>
-      <button onclick="setTab('security')" class="set-tab px-3 py-2.5 rounded-2xl text-xs font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 border" data-tab="security"><span>🔒</span><span>Security</span></button>
-      <button onclick="setTab('backup')" class="set-tab px-3 py-2.5 rounded-2xl text-xs font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 border" data-tab="backup"><span>⚡</span><span>Backup</span></button>
-      <button onclick="setTab('closed')" class="set-tab px-3 py-2.5 rounded-2xl text-xs font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 border" data-tab="closed"><span>📁</span><span>Closed</span></button>
+    <!-- Single-Row Scrollable Pill Tabs on Mobile -->
+    <div id="set-tabs-bar" class="hidden mobile-tab-strip -mx-3 px-3 pb-0.5 md:mx-0 md:px-0 animate-fade-up stagger-1">
+      <button onclick="setTab('general')" class="set-tab shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 border" data-tab="general"><span>⚙️</span><span>General</span></button>
+      <button onclick="setTab('drivers')" id="set-tab-drivers" class="set-tab hidden shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 border" data-tab="drivers"><span>🧑‍✈️</span><span>Drivers</span></button>
+      <button onclick="setTab('company')" class="set-tab shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 border" data-tab="company"><span>🏢</span><span>Company</span></button>
+      <button onclick="setTab('theme')" class="set-tab shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 border" data-tab="theme"><span>🎨</span><span>Theme</span></button>
+      <button onclick="setTab('locations')" class="set-tab shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 border" data-tab="locations"><span>📍</span><span>Locations</span></button>
+      <button onclick="setTab('categories')" class="set-tab shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 border" data-tab="categories"><span>📋</span><span>Categories</span></button>
+      <button onclick="setTab('security')" class="set-tab shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 border" data-tab="security"><span>🔒</span><span>Security</span></button>
+      <button onclick="setTab('backup')" class="set-tab shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 border" data-tab="backup"><span>⚡</span><span>Backup</span></button>
+      <button onclick="setTab('closed')" class="set-tab shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 border" data-tab="closed"><span>📁</span><span>Closed</span></button>
     </div>
 
     <section id="settings-body" class="animate-fade-up stagger-2"></section>
   </main>
 
-  <script src="assets/js/store.js?v=20261228"></script>
-  <script src="assets/js/history-backup.js?v=20261228"></script>
-  <script src="assets/js/calculations.js?v=20261228"></script>
-  <script src="assets/js/ui.js?v=20261228"></script>
+  <script src="assets/js/store.js?v=20270102"></script>
+  <script src="assets/js/history-backup.js?v=20270102"></script>
+  <script src="assets/js/calculations.js?v=20270102"></script>
+  <script src="assets/js/ui.js?v=20270102"></script>
   <script>
     let auth = null;
     let activeTab = 'general';
@@ -53,11 +53,12 @@
       document.querySelectorAll('.set-tab').forEach(b => {
         const on = b.dataset.tab === t;
         const isHidden = b.id === 'set-tab-drivers' && isSoloAccount();
-        b.className = `set-tab ${isHidden ? 'hidden ' : ''}px-3 py-2.5 rounded-2xl text-xs font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 border ${
+        b.className = `set-tab ${isHidden ? 'hidden ' : ''}shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 border ${
           on
             ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-600/20'
             : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:border-blue-300'
         }`;
+        if (on && b.scrollIntoView) b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
       });
       renderSettings();
     }
@@ -236,10 +237,29 @@
       }
 
       else if (activeTab === 'theme') {
+        const isLight = (s.theme || 'glass') === 'light';
         box.innerHTML = `
-          <div class="soft-card p-6 flex items-center justify-between">
-            <div><h2 class="font-display font-bold text-lg">🎨 Appearance Theme</h2><p class="text-xs text-slate-500">Choose Light (Ice-Blue) or Dark mode on this device</p></div>
-            <button onclick="toggleTheme();renderSettings();" class="px-5 py-2.5 rounded-2xl bg-blue-600 text-white font-bold text-xs">Currently: ${s.theme.toUpperCase()} (Switch)</button>
+          <div class="soft-card p-4 sm:p-6 space-y-4">
+            <div>
+              <h2 class="font-display font-bold text-lg">🎨 Appearance Theme</h2>
+              <p class="text-xs text-slate-500">Choose your visual style on this device</p>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <button type="button" onclick="setAppTheme('glass')" class="p-4 rounded-2xl border-2 text-left transition ${!isLight ? 'border-emerald-400/70 bg-white/10' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50'}">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-sm">🌌 Ambient Frosted Glass</span>
+                  ${!isLight ? '<span class="w-2.5 h-2.5 rounded-full glow-dot-green"></span>' : ''}
+                </div>
+                <p class="text-xs text-slate-500 mt-1">Default smoked glass with warm amber &amp; dusk glow</p>
+              </button>
+              <button type="button" onclick="setAppTheme('light')" class="p-4 rounded-2xl border-2 text-left transition ${isLight ? 'border-blue-500 bg-blue-50/70' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50'}">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-sm">☀️ Clean Light Mode</span>
+                  ${isLight ? '<span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>' : ''}
+                </div>
+                <p class="text-xs text-slate-500 mt-1">Bright ice-blue daytime appearance</p>
+              </button>
+            </div>
           </div>`;
       }
 
@@ -388,6 +408,16 @@
       }
     }
 
+    function setAppTheme(themeName) {
+      localStorage.setItem('tg_theme_v2_set', '1');
+      window.AppState.settings.theme = themeName === 'light' ? 'light' : 'glass';
+      saveState();
+      applyTheme();
+      const icon = document.getElementById('theme-icon');
+      if (icon) icon.textContent = window.AppState.settings.theme === 'light' ? '🌙' : '☀️';
+      renderSettings();
+      showToast(themeName === 'light' ? 'Switched to Light Mode' : 'Switched to Ambient Frosted Glass', 'success');
+    }
     function sBool(k, v) { window.AppState.settings[k] = v; saveState(); showToast('Saved!', 'success'); }
     function sNum(k, v) { window.AppState.settings[k] = Number(v)||0; saveState(); showToast('Saved!', 'success'); }
     function sStr(k, v) { window.AppState.settings[k] = v.trim(); saveState(); showToast('Saved!', 'success'); }

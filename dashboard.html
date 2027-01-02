@@ -12,106 +12,107 @@
   <meta name="apple-mobile-web-app-title" content="Tourism Guide" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' };</script>
-  <script>try{const a=JSON.parse(sessionStorage.getItem('golanka_auth_session')||localStorage.getItem('golanka_auth_session')||'null');const k=a?.workspaceId?('tg_state_v2_'+a.workspaceId):'tg_state_v2_guest';const s=JSON.parse(localStorage.getItem(k)||'null');if(s?.settings?.theme==='dark')document.documentElement.classList.add('dark');}catch{}</script>
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261228" />
+  <script>try{const a=JSON.parse(sessionStorage.getItem('golanka_auth_session')||localStorage.getItem('golanka_auth_session')||'null');const k=a?.workspaceId?('tg_state_v2_'+a.workspaceId):'tg_state_v2_guest';const s=JSON.parse(localStorage.getItem(k)||'null');const t=!localStorage.getItem('tg_theme_v2_set')?'glass':(s?.settings?.theme||'glass');if(t!=='light'){document.documentElement.classList.add('dark','theme-glass');}}catch{document.documentElement.classList.add('dark','theme-glass');}</script>
+  <link rel="stylesheet" href="assets/css/styles.css?v=20270102" />
 </head>
 <body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
   <div id="app-navbar"></div>
 
-  <main class="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-5 sm:space-y-7">
+  <main class="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-7 flex flex-col gap-3.5 sm:gap-6">
 
-    <!-- Greeting & Status Pills (Matching Clean Modern UI) -->
-    <section class="space-y-4 animate-fade-up">
-      <div class="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 id="welcome-title" class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+    <!-- Greeting & Status Pills -->
+    <section class="order-1 space-y-3 animate-fade-up">
+      <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
+        <div class="min-w-0">
+          <h1 id="welcome-title" class="font-display text-xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
             Good morning, Admin.
           </h1>
-          <p id="welcome-sub" class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+          <p id="welcome-sub" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
             Here’s your tour summary for today.
           </p>
         </div>
         <div id="admin-create-btn-wrap" class="hidden w-full sm:w-auto">
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="book-tour-btn" onclick="openBookTour()" class="hidden flex-1 sm:flex-none px-4 py-2.5 rounded-full bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 hover:bg-blue-50 font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
+          <div class="flex items-center gap-2">
+            <button id="book-tour-btn" onclick="openBookTour()" class="hidden px-3.5 py-2.5 rounded-full bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 hover:bg-blue-50 font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5 shrink-0">
               <span>📅</span>
-              <span>Book Tour</span>
+              <span>Book</span>
             </button>
-            <button onclick="openCreateTourModal()" class="flex-1 sm:flex-none px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md shadow-blue-600/20 transition transform hover:-translate-y-0.5">
-              + Create New Tour
+            <button onclick="openCreateTourModal()" class="flex-1 sm:flex-none px-4 sm:px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md shadow-blue-600/20 transition transform hover:-translate-y-0.5">
+              + New Tour
             </button>
           </div>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5">
-        <div class="soft-pill px-3.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-3 px-3 pb-0.5 sm:mx-0 sm:px-0 sm:flex-wrap">
+        <div class="soft-pill shrink-0 whitespace-nowrap px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
           <span>📅</span>
           <span id="current-month-pill">December 2026</span>
         </div>
-        <div class="soft-pill px-3.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-          <span id="running-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+        <div class="soft-pill shrink-0 whitespace-nowrap px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+          <span id="running-dot" class="w-2.5 h-2.5 rounded-full glow-dot-green"></span>
           <span id="running-count-pill">0 tours running now</span>
         </div>
-        <div id="service-alert-pill" class="hidden soft-pill px-3.5 py-1.5 text-xs font-bold flex items-center gap-2"></div>
-        <button type="button" onclick="openAccommodationModal()" class="soft-pill px-3.5 py-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 transition flex items-center gap-1.5">
+        <div id="service-alert-pill" class="hidden soft-pill shrink-0 whitespace-nowrap px-3 py-1.5 text-[11px] sm:text-xs font-bold flex items-center gap-1.5"></div>
+        <button type="button" onclick="openAccommodationModal()" class="soft-pill shrink-0 whitespace-nowrap px-3 py-1.5 text-[11px] sm:text-xs font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 transition flex items-center gap-1.5">
           <span>🛏️</span><span id="stay-pill-label">Driver Rooms</span>
         </button>
       </div>
     </section>
 
     <!-- Morning Pre-Trip Checklist Card -->
-    <section id="guide-morning-gate" class="hidden animate-fade-up stagger-1"></section>
+    <section id="guide-morning-gate" class="hidden order-1 animate-fade-up stagger-1"></section>
 
     <!-- Backup Must-Have Reminder Banner -->
-    <section id="backup-reminder-banner" class="hidden animate-fade-up stagger-1">
-      <div class="soft-card p-3.5 sm:p-4 border border-amber-200 dark:border-amber-800/60 bg-amber-50/80 dark:bg-amber-950/30 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5 text-xs">
-          <span class="text-lg">💾</span>
-          <div>
-            <div class="font-bold text-amber-900 dark:text-amber-200">Backup Required for Your Tours</div>
-            <div class="text-amber-700 dark:text-amber-300/90">Your data auto-syncs to cloud, and you must also keep a local backup file.</div>
+    <section id="backup-reminder-banner" class="hidden order-1 animate-fade-up stagger-1">
+      <div class="soft-card p-3 sm:p-4 border border-amber-200 dark:border-amber-800/60 bg-amber-50/80 dark:bg-amber-950/30 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2 text-xs min-w-0">
+          <span class="text-base shrink-0">💾</span>
+          <div class="min-w-0">
+            <div class="font-bold text-amber-900 dark:text-amber-200 truncate">Keep a local backup file</div>
+            <div class="text-[11px] text-amber-700 dark:text-amber-300/90 hidden sm:block">Your data auto-syncs to cloud, and you must also keep a local backup file.</div>
           </div>
         </div>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="downloadDashboardBackup()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-sm">⬇ Backup Now</button>
-          <button type="button" onclick="dismissBackupReminder()" class="px-2.5 py-2 rounded-xl text-xs font-bold text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40">Later</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="downloadDashboardBackup()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-sm">⬇ Backup</button>
+          <button type="button" onclick="dismissBackupReminder()" class="px-2 py-1.5 rounded-xl text-xs font-bold text-amber-700 dark:text-amber-300">Later</button>
         </div>
       </div>
     </section>
 
     <!-- 2x2 / 4-Card Crisp KPI Grid -->
-    <section id="kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 animate-fade-up stagger-1"></section>
+    <section id="kpi-grid" class="order-2 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 animate-fade-up stagger-1"></section>
 
-    <!-- Monthly Target Ring + Quick Overview -->
-    <section class="grid lg:grid-cols-12 gap-4 sm:gap-5 items-stretch animate-fade-up stagger-2">
-      <div class="lg:col-span-5 soft-card soft-card-hover p-4 sm:p-6 flex items-center gap-4 sm:gap-5">
-        <div class="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0">
+    <!-- Monthly Target Ring (Below Tours on Mobile, Above Tours on Desktop) -->
+    <section class="order-4 lg:order-3 grid lg:grid-cols-12 gap-4 sm:gap-5 items-stretch animate-fade-up stagger-2">
+      <div class="lg:col-span-5 soft-card soft-card-hover p-3.5 sm:p-6 flex items-center gap-3.5 sm:gap-5">
+        <div class="relative w-16 h-16 sm:w-24 sm:h-24 shrink-0">
           <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100">
             <circle cx="50" cy="50" r="42" stroke="currentColor" stroke-width="9" fill="none" class="text-slate-100 dark:text-slate-800" />
             <circle id="target-ring-bar" cx="50" cy="50" r="42" stroke="url(#ringGrad)" stroke-width="9" stroke-linecap="round" fill="none"
               stroke-dasharray="263.89" stroke-dashoffset="263.89" class="target-ring-circle" />
             <defs>
               <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#2563eb" />
-                <stop offset="100%" stop-color="#10b981" />
+                <stop offset="0%" stop-color="#8b5cf6" />
+                <stop offset="55%" stop-color="#c4b5fd" />
+                <stop offset="100%" stop-color="#ffffff" />
               </linearGradient>
             </defs>
           </svg>
           <div class="absolute inset-0 flex flex-col items-center justify-center">
-            <span id="target-pct-text" class="font-mono-num font-bold text-lg">0%</span>
+            <span id="target-pct-text" class="font-mono-num font-bold text-sm sm:text-lg">0%</span>
           </div>
         </div>
-        <div class="space-y-1 min-w-0">
-          <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Monthly Target</div>
-          <div id="target-earned" class="font-mono-num text-xl font-extrabold text-slate-900 dark:text-white truncate">Rs. 0</div>
-          <div id="target-goal" class="text-xs text-slate-500">Goal: Rs. 0</div>
-          <div id="target-badge" class="hidden inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold"></div>
+        <div class="space-y-0.5 sm:space-y-1 min-w-0">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Monthly Target</div>
+          <div id="target-earned" class="font-mono-num text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white truncate">Rs. 0</div>
+          <div id="target-goal" class="text-[11px] sm:text-xs text-slate-500">Goal: Rs. 0</div>
+          <div id="target-badge" class="hidden inline-block px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold"></div>
         </div>
       </div>
 
-      <!-- Scenic Sri Lanka Quick Banner -->
-      <div class="lg:col-span-7 soft-card overflow-hidden relative min-h-[120px] sm:min-h-[140px] flex items-end p-4 sm:p-6 text-white">
+      <!-- Scenic Sri Lanka Quick Banner (Hidden on mobile to reduce clutter) -->
+      <div class="hidden md:flex lg:col-span-7 soft-card overflow-hidden relative min-h-[140px] items-end p-6 text-white">
         <img src="assets/images/hero-srilanka.jpg" alt="GoLanka Fleet" class="absolute inset-0 w-full h-full object-cover" />
         <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-900/55 to-transparent"></div>
         <div class="relative z-10 flex flex-wrap items-center justify-between w-full gap-4">
@@ -119,35 +120,37 @@
             <div class="text-xs font-bold text-emerald-300 uppercase tracking-wider">Fleet &amp; Route Status</div>
             <div class="font-display font-bold text-lg sm:text-xl mt-0.5">Tourism Guide — Islandwide Operations</div>
           </div>
-          <a href="daily-log.html" class="w-full sm:w-auto text-center px-4 py-2.5 sm:py-2 rounded-full bg-white text-slate-900 font-bold text-xs shadow-md hover:bg-slate-100 transition">
+          <a href="daily-log.html" class="px-4 py-2 rounded-full bg-white text-slate-900 font-bold text-xs shadow-md hover:bg-slate-100 transition">
             Open Daily Log →
           </a>
         </div>
       </div>
     </section>
 
-    <!-- Running, Upcoming & Doc-Pending Tours -->
-    <section class="flex flex-wrap items-center justify-between gap-3 animate-fade-up stagger-3">
-      <div>
-        <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white">Active, Upcoming &amp; End Tour (Doc Pending)</h2>
-        <p class="text-xs text-slate-500">Ended tours remain here until documents are handed over</p>
-      </div>
-      <a id="dash-history-link" href="reports.html?tab=tourhistory" class="hidden soft-pill px-4 py-2 text-xs font-bold text-blue-600 hover:bg-blue-50 transition">
-        View All Tour History →
-      </a>
-    </section>
+    <!-- Running, Upcoming & Doc-Pending Tours (Prioritized directly below KPIs on mobile) -->
+    <div class="order-3 lg:order-4 space-y-3">
+      <section class="flex items-center justify-between gap-2 animate-fade-up stagger-3">
+        <div class="min-w-0">
+          <h2 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white truncate">Active &amp; Upcoming Tours</h2>
+          <p class="text-[11px] sm:text-xs text-slate-500 hidden sm:block">Ended tours remain here until documents are handed over</p>
+        </div>
+        <a id="dash-history-link" href="reports.html?tab=tourhistory" class="hidden soft-pill shrink-0 whitespace-nowrap px-3 py-1.5 text-[11px] sm:text-xs font-bold text-blue-600 hover:bg-blue-50 transition">
+          History →
+        </a>
+      </section>
 
-    <!-- Tours Grid (Active & Upcoming Only) -->
-    <section id="tours-grid" class="grid md:grid-cols-2 xl:grid-cols-3 gap-5 animate-fade-up stagger-4"></section>
+      <!-- Tours Grid (Active & Upcoming Only) -->
+      <section id="tours-grid" class="grid md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-5 animate-fade-up stagger-4"></section>
+    </div>
 
     <!-- Admin Analytics Row -->
-    <section id="admin-analytics" class="hidden grid lg:grid-cols-2 gap-5 animate-fade-up stagger-4"></section>
+    <section id="admin-analytics" class="hidden order-5 grid lg:grid-cols-2 gap-4 sm:gap-5 animate-fade-up stagger-4"></section>
   </main>
 
-  <script src="assets/js/store.js?v=20261228"></script>
-  <script src="assets/js/calculations.js?v=20261228"></script>
-  <script src="assets/js/accommodations.js?v=20261228"></script>
-  <script src="assets/js/ui.js?v=20261228"></script>
+  <script src="assets/js/store.js?v=20270102"></script>
+  <script src="assets/js/calculations.js?v=20270102"></script>
+  <script src="assets/js/accommodations.js?v=20270102"></script>
+  <script src="assets/js/ui.js?v=20270102"></script>
   <script>
     let auth = null;
     let activeFilter = 'all';
@@ -388,16 +391,16 @@
     function softKpiCard(title, value, sub, icon, iconBg, onClickJs = '') {
       const clickAttr = onClickJs ? `onclick="${onClickJs}"` : '';
       return `
-        <div ${clickAttr} class="soft-card soft-card-hover p-3.5 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 cursor-pointer group min-w-0">
+        <div ${clickAttr} class="soft-card soft-card-hover p-3 sm:p-5 flex flex-col justify-between gap-2 sm:gap-3 cursor-pointer group min-w-0">
           <div class="flex items-center justify-between gap-1.5">
             <span class="text-[11px] sm:text-sm font-medium text-slate-500 dark:text-slate-400 group-hover:text-blue-600 transition truncate">${title}</span>
-            <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl sm:rounded-2xl ${iconBg} flex items-center justify-center text-xs sm:text-sm font-bold group-hover:scale-110 transition shrink-0">${icon}</span>
+            <span class="w-7 h-7 sm:w-9 sm:h-9 rounded-xl sm:rounded-2xl ${iconBg} flex items-center justify-center text-xs sm:text-sm font-bold group-hover:scale-110 transition shrink-0">${icon}</span>
           </div>
           <div class="min-w-0">
-            <div class="font-display font-extrabold text-lg sm:text-2xl xl:text-3xl tracking-tight text-slate-900 dark:text-white font-mono-num truncate">${value}</div>
-            <div class="text-[11px] sm:text-xs text-slate-400 mt-0.5 sm:mt-1 font-medium flex items-center justify-between gap-1">
+            <div class="font-display font-extrabold text-base sm:text-2xl xl:text-3xl tracking-tight text-slate-900 dark:text-white font-mono-num truncate">${value}</div>
+            <div class="text-[10px] sm:text-xs text-slate-400 mt-0.5 sm:mt-1 font-medium flex items-center justify-between gap-1">
               <span class="truncate">${sub}</span>
-              <span class="opacity-0 group-hover:opacity-100 text-blue-500 font-bold transition">→</span>
+              <span class="opacity-0 group-hover:opacity-100 text-blue-500 font-bold transition hidden sm:inline">→</span>
             </div>
           </div>
         </div>
@@ -446,52 +449,48 @@
 
         return `
           <article class="soft-card soft-card-hover overflow-hidden flex flex-col">
-            <div class="relative h-40 overflow-hidden">
+            <div class="relative h-24 sm:h-36 overflow-hidden">
               <img src="${img}" alt="${t.id}" class="w-full h-full object-cover" />
-              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent"></div>
-              <div class="absolute top-3 left-3 flex flex-wrap items-center gap-2">
-                <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider ${statusStyles[t.status] || statusStyles.upcoming}">
-                  ${t.status === 'ended' ? 'End Tour • Doc Pending' : t.status}
-                </span>
-                ${notStartedYet ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900/80 text-sky-300 border border-sky-400/30">⏳ ${daysLeft}d left</span>` : ''}
-                ${agg.pendingEntries > 0 ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-400 text-slate-950">${agg.pendingEntries} Pending</span>` : ''}
+              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent"></div>
+              <div class="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-1.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider ${statusStyles[t.status] || statusStyles.upcoming}">
+                    ${t.status === 'ended' ? 'Doc Pending' : t.status}
+                  </span>
+                  ${notStartedYet ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900/80 text-sky-300 border border-sky-400/30">⏳ ${daysLeft}d</span>` : ''}
+                </div>
+                ${agg.pendingEntries > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-slate-950">${agg.pendingEntries} Pending</span>` : ''}
               </div>
-              <div class="absolute bottom-3 left-4 right-4 text-white">
-                <div class="text-[11px] font-mono-num text-emerald-300 font-semibold">${t.startDate} → ${t.endDate}</div>
-                <h3 class="font-display font-bold text-lg truncate">${t.id}</h3>
+              <div class="absolute bottom-2 left-3 right-3 flex items-end justify-between gap-2 text-white">
+                <h3 class="font-display font-bold text-base sm:text-lg truncate leading-tight">${t.id}</h3>
+                <div class="text-[10px] sm:text-[11px] font-mono-num text-emerald-300 font-semibold shrink-0">${t.startDate.slice(5)} → ${t.endDate.slice(5)}</div>
               </div>
             </div>
 
-            <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-4">
-              <div class="space-y-2 text-xs text-slate-600 dark:text-slate-300">
-                ${isSoloAccount() ? '' : `<div class="flex justify-between"><span class="text-slate-400">Guide</span><span class="font-bold">${t.assignedGuide || 'Unassigned'}</span></div>`}
-                ${t.vehiclePlate ? `<div class="flex justify-between"><span class="text-slate-400">Vehicle</span><span class="font-mono-num font-bold text-blue-600 dark:text-blue-400">🚐 ${t.vehiclePlate}</span></div>` : ''}
-                <div class="flex justify-between"><span class="text-slate-400">Cash in Hand</span><span class="font-mono-num font-bold ${lowCash ? 'text-rose-500' : 'text-emerald-600'}">${fmtRs(agg.adjustedBalance)}</span></div>
-                <div class="flex justify-between"><span class="text-slate-400">Distance / Eff</span><span class="font-mono-num font-semibold">${(checkIsCCC(t) || checkIsTemp(t)) ? 'No Vehicle Calc' : `${fmtNum(agg.km)} km ${agg.efficiency > 0 ? `(${agg.efficiency.toFixed(1)} km/L)` : ''}`}</span></div>
+            <div class="p-3.5 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
+              <div class="grid grid-cols-2 gap-x-3 gap-y-2 text-[11px] sm:text-xs text-slate-600 dark:text-slate-300">
+                ${isSoloAccount() ? '' : `<div class="min-w-0"><div class="text-[10px] text-slate-400 uppercase font-semibold">Guide</div><div class="font-bold truncate">${t.assignedGuide || 'Unassigned'}</div></div>`}
+                ${t.vehiclePlate ? `<div class="min-w-0"><div class="text-[10px] text-slate-400 uppercase font-semibold">Vehicle</div><div class="font-mono-num font-bold text-blue-600 dark:text-blue-400 truncate">🚐 ${t.vehiclePlate}</div></div>` : ''}
+                <div class="min-w-0"><div class="text-[10px] text-slate-400 uppercase font-semibold">Cash in Hand</div><div class="font-mono-num font-bold ${lowCash ? 'text-rose-500' : 'text-emerald-600'} truncate">${fmtRs(agg.adjustedBalance)}</div></div>
+                <div class="min-w-0"><div class="text-[10px] text-slate-400 uppercase font-semibold">Distance</div><div class="font-mono-num font-semibold truncate">${(checkIsCCC(t) || checkIsTemp(t)) ? 'No Vehicle Calc' : `${fmtNum(agg.km)} km ${agg.efficiency > 0 ? `(${agg.efficiency.toFixed(1)})` : ''}`}</div></div>
                 ${isAdmin ? `
-                  <div class="flex justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
-                    <span class="text-slate-400">Package</span>
-                    <span class="font-mono-num font-bold text-slate-900 dark:text-white">${fmtRs(t.packagePrice || 0)}</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-slate-400">Est. Profit</span>
-                    <span class="font-mono-num font-bold ${agg.afterWastage >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${fmtRs(agg.afterWastage)}</span>
-                  </div>
+                  <div class="min-w-0 pt-1.5 border-t border-slate-100 dark:border-slate-800"><div class="text-[10px] text-slate-400 uppercase font-semibold">Package</div><div class="font-mono-num font-bold text-slate-900 dark:text-white truncate">${fmtRs(t.packagePrice || 0)}</div></div>
+                  <div class="min-w-0 pt-1.5 border-t border-slate-100 dark:border-slate-800"><div class="text-[10px] text-slate-400 uppercase font-semibold">Est. Profit</div><div class="font-mono-num font-bold ${agg.afterWastage >= 0 ? 'text-emerald-600' : 'text-rose-500'} truncate">${fmtRs(agg.afterWastage)}</div></div>
                 ` : ''}
               </div>
 
-              <div class="flex flex-wrap gap-2">
+              <div class="flex flex-wrap gap-1.5 sm:gap-2">
                 ${t.status === 'upcoming' ? (
                   notStartedYet
-                    ? `<button type="button" disabled data-countdown-start="${t.startDate}" class="tour-countdown flex-1 min-h-[42px] py-2.5 px-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-mono-num font-bold text-xs cursor-not-allowed flex items-center justify-center gap-1.5">⏳ Starts in ${daysLeft}d</button>`
-                    : `<button onclick="openGetStartedModal('${t.id}')" class="flex-1 min-h-[42px] py-2.5 px-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition flex items-center justify-center">▶ Get Started</button>`
+                    ? `<button type="button" disabled data-countdown-start="${t.startDate}" class="tour-countdown flex-1 min-h-[42px] py-2 px-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-mono-num font-bold text-xs cursor-not-allowed flex items-center justify-center gap-1.5">⏳ Starts in ${daysLeft}d</button>`
+                    : `<button onclick="openGetStartedModal('${t.id}')" class="flex-1 min-h-[42px] py-2 px-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition flex items-center justify-center">▶ Get Started</button>`
                 ) : ''}
-                ${(t.status === 'active' || t.status === 'ended') ? `<a href="daily-log.html?tour=${encodeURIComponent(t.id)}" class="flex-1 min-h-[42px] text-center py-2.5 px-3 rounded-2xl bg-slate-900 dark:bg-slate-800 text-white font-bold text-xs transition flex items-center justify-center">📋 Daily Log</a>` : ''}
-                ${canEndToday ? `<button onclick="openEndTourModal('${t.id}')" class="min-h-[42px] py-2.5 px-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition flex items-center justify-center">🏁 End</button>` : ''}
-                ${isAdmin && (t.status === 'active' || t.status === 'upcoming') ? `<button onclick="adminAddCash('${t.id}')" class="min-h-[42px] py-2.5 px-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 font-bold text-xs transition flex items-center justify-center">💵 Add Cash</button>` : ''}
-                ${(t.status === 'ended' && !t.docHandoverDate && isAdmin) ? `<button onclick="markDocHanded('${t.id}')" class="min-h-[42px] py-2.5 px-3.5 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition flex items-center justify-center">📄 Doc Handover</button>` : ''}
-                ${lowCash && !isAdmin ? `<button onclick="openRequestCashModal('${t.id}')" class="min-h-[42px] py-2.5 px-3.5 rounded-2xl bg-rose-50 text-rose-600 font-bold text-xs flex items-center justify-center">💸 Cash</button>` : ''}
-                ${isAdmin ? `<button onclick="openAdminTourModal('${t.id}')" class="min-h-[42px] py-2.5 px-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition flex items-center justify-center">⚙️</button>` : ''}
+                ${(t.status === 'active' || t.status === 'ended') ? `<a href="daily-log.html?tour=${encodeURIComponent(t.id)}" class="flex-1 min-h-[42px] text-center py-2 px-3 rounded-2xl bg-slate-900 dark:bg-slate-800 text-white font-bold text-xs transition flex items-center justify-center">📋 Log</a>` : ''}
+                ${canEndToday ? `<button onclick="openEndTourModal('${t.id}')" class="min-h-[42px] py-2 px-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition flex items-center justify-center">🏁 End</button>` : ''}
+                ${isAdmin && (t.status === 'active' || t.status === 'upcoming') ? `<button onclick="adminAddCash('${t.id}')" class="min-h-[42px] py-2 px-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 font-bold text-xs transition flex items-center justify-center">💵 Cash</button>` : ''}
+                ${(t.status === 'ended' && !t.docHandoverDate && isAdmin) ? `<button onclick="markDocHanded('${t.id}')" class="min-h-[42px] py-2 px-3 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition flex items-center justify-center">📄 Handover</button>` : ''}
+                ${lowCash && !isAdmin ? `<button onclick="openRequestCashModal('${t.id}')" class="min-h-[42px] py-2 px-3 rounded-2xl bg-rose-50 text-rose-600 font-bold text-xs flex items-center justify-center">💸 Cash</button>` : ''}
+                ${isAdmin ? `<button onclick="openAdminTourModal('${t.id}')" class="min-h-[42px] w-[42px] rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition flex items-center justify-center shrink-0">⚙️</button>` : ''}
               </div>
             </div>
           </article>`;
@@ -885,9 +884,10 @@
               <button onclick="adminAddCash('${t.id}')" class="py-2.5 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-bold text-xs hover:bg-emerald-500/25 transition">+ Add Cash</button>
               <button onclick="adminTogglePaid('${t.id}')" class="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold text-xs hover:bg-slate-200 dark:hover:bg-slate-700 transition">${t.paymentReceived ? '✓ Paid' : 'Mark Paid'}</button>
             </div>
-            <div class="flex gap-2.5">
+            <div class="flex flex-wrap gap-2">
               ${t.status === 'ended' ? `<button onclick="adminReopen('${t.id}')" class="flex-1 py-2.5 rounded-xl bg-sky-500 text-white font-bold text-xs">Reopen</button>` : ''}
-              ${t.status !== 'cancelled' ? `<button onclick="adminCancel('${t.id}')" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs">Cancel Tour</button>` : ''}
+              ${t.status !== 'cancelled' ? `<button onclick="adminCancel('${t.id}')" class="flex-1 py-2.5 rounded-xl bg-amber-600/80 hover:bg-amber-600 text-white font-bold text-xs">Cancel Tour</button>` : ''}
+              <button onclick="adminDeleteTour('${String(t.id).replace(/'/g, "\\'")}')" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs">🗑️ Delete Tour</button>
             </div>
           </div>
         </div>
@@ -1024,6 +1024,19 @@
       closeModal();
       renderDashboard();
       showToast(`Tour ${t.id} cancelled.`, 'warning');
+    }
+    function adminDeleteTour(id) {
+      const t = window.AppState.tours.find(x => x.id === id);
+      if (!t) return;
+      if (!promptAdminPin(`DELETE tour ${t.id} permanently`)) return;
+      if (!confirm(`Delete tour ${t.id} and all its logs permanently?`)) return;
+      window.AppState.tours = (window.AppState.tours || []).filter(x => x.id !== id);
+      window.AppState.cashRequests = (window.AppState.cashRequests || []).filter(r => r.tourId !== id);
+      window.AppState.driverDeductions = (window.AppState.driverDeductions || []).filter(d => d.tourId !== id);
+      saveState();
+      closeModal();
+      renderDashboard();
+      showToast(`Tour ${t.id} deleted permanently`, 'warning');
     }
 
     window.addEventListener('golanka-sync-update', () => { if (auth) renderDashboard(); });

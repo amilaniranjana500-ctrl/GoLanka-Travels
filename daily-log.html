@@ -12,67 +12,85 @@
   <meta name="apple-mobile-web-app-title" content="Tourism Guide" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' };</script>
-  <script>try{const a=JSON.parse(sessionStorage.getItem('golanka_auth_session')||localStorage.getItem('golanka_auth_session')||'null');const k=a?.workspaceId?('tg_state_v2_'+a.workspaceId):'tg_state_v2_guest';const s=JSON.parse(localStorage.getItem(k)||'null');if(s?.settings?.theme==='dark')document.documentElement.classList.add('dark');}catch{}</script>
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261228" />
+  <script>try{const a=JSON.parse(sessionStorage.getItem('golanka_auth_session')||localStorage.getItem('golanka_auth_session')||'null');const k=a?.workspaceId?('tg_state_v2_'+a.workspaceId):'tg_state_v2_guest';const s=JSON.parse(localStorage.getItem(k)||'null');const t=!localStorage.getItem('tg_theme_v2_set')?'glass':(s?.settings?.theme||'glass');if(t!=='light'){document.documentElement.classList.add('dark','theme-glass');}}catch{document.documentElement.classList.add('dark','theme-glass');}</script>
+  <link rel="stylesheet" href="assets/css/styles.css?v=20270102" />
 </head>
 <body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
   <div id="app-navbar"></div>
 
-  <main class="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-7 overflow-x-hidden">
+  <main class="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-7 overflow-x-clip">
     <!-- Main Grid -->
-    <div id="dl-content" class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start animate-fade-up">
-      <!-- Top Tour & Date Bar (Left 8 cols on desktop, 1st on mobile) -->
-      <section class="min-w-0 w-full lg:col-span-8 lg:col-start-1 lg:row-start-1 order-1 soft-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+    <div id="dl-content" class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-6 items-start animate-fade-up">
+      <!-- Sticky Compact Tour & Date Bar (Left 8 cols on desktop, 1st on mobile) -->
+      <section class="min-w-0 w-full lg:col-span-8 lg:col-start-1 lg:row-start-1 order-1 sticky top-[52px] md:static z-30 soft-card p-3 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+        <div class="grid grid-cols-2 gap-2 sm:gap-3 w-full">
           <div class="min-w-0">
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Select Tour</label>
-            <select id="dl-tour-select" onchange="onTourChange()" class="w-full mt-1 px-3.5 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-sm font-bold"></select>
+            <label class="block text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">Tour</label>
+            <select id="dl-tour-select" onchange="onTourChange()" class="w-full mt-0.5 sm:mt-1 px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-xs sm:text-sm font-bold truncate"></select>
           </div>
           <div class="min-w-0">
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Tour Date</label>
-            <select id="dl-date-select" onchange="onDateChange()" class="w-full mt-1 px-3.5 py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-sm font-mono-num font-bold"></select>
+            <label class="block text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">Date</label>
+            <select id="dl-date-select" onchange="onDateChange()" class="w-full mt-0.5 sm:mt-1 px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-xs sm:text-sm font-mono-num font-bold truncate"></select>
           </div>
         </div>
 
-        <div id="dl-status-badges" class="flex flex-wrap items-center gap-2 shrink-0"></div>
+        <div id="dl-status-badges" class="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0 empty:hidden"></div>
       </section>
 
-      <!-- Right Column on Desktop: Live Day / All Days Summary Card (2nd on mobile) -->
-      <aside class="min-w-0 w-full lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-2 order-2 lg:order-none space-y-6">
-        <div class="rounded-3xl bg-slate-900/90 backdrop-blur-xl border border-white/10 text-white p-4 sm:p-6 shadow-xl space-y-4 sm:space-y-5 lg:sticky lg:top-24">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 id="summary-card-title" class="font-display font-bold text-base sm:text-lg whitespace-nowrap">📊 Live Day Summary</h3>
-            <span id="sal-eligible-badge" class="px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0"></span>
-          </div>
+      <!-- Right Column on Desktop / Collapsible 1-Row Summary Bar on Mobile -->
+      <aside class="min-w-0 w-full lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-2 order-2 lg:order-none">
+        <div class="rounded-2xl sm:rounded-3xl bg-slate-900/95 backdrop-blur-xl border border-white/10 text-white p-3.5 sm:p-6 shadow-xl lg:sticky lg:top-24">
+          <button type="button" onclick="toggleMobileSummary()" class="w-full flex items-center justify-between gap-2 text-left lg:pointer-events-none">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h3 id="summary-card-title" class="font-display font-bold text-xs sm:text-base text-slate-300 lg:text-white truncate">📊 Live Day Summary</h3>
+                <span id="sal-eligible-badge" class="hidden sm:inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap shrink-0"></span>
+              </div>
+              <div class="flex items-baseline gap-2 mt-0.5 lg:hidden">
+                <span id="day-salary-total-mobile" class="font-mono-num text-xl font-extrabold text-emerald-400">Rs. 0</span>
+                <span id="summary-total-label-mobile" class="text-[10px] text-slate-400 uppercase font-semibold truncate">Day Salary</span>
+              </div>
+            </div>
+            <span id="dl-summary-chevron" class="lg:hidden px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-bold text-slate-200 shrink-0">Details ▾</span>
+          </button>
 
-          <div id="day-breakdown" class="space-y-2.5 text-sm"></div>
+          <div id="dl-summary-body" class="hidden lg:block mt-3 lg:mt-4 pt-3 lg:pt-0 border-t border-white/10 lg:border-t-0 space-y-4">
+            <div id="day-breakdown" class="space-y-2 text-xs sm:text-sm"></div>
 
-          <div class="pt-4 border-t border-white/10">
-            <div id="summary-total-label" class="text-xs text-slate-400 uppercase font-semibold">Day Salary Total</div>
-            <div id="day-salary-total" class="font-mono-num text-3xl font-extrabold text-emerald-400 mt-1">Rs. 0</div>
+            <div class="pt-3 sm:pt-4 border-t border-white/10">
+              <div id="summary-total-label" class="text-[11px] sm:text-xs text-slate-400 uppercase font-semibold">Day Salary Total</div>
+              <div id="day-salary-total" class="font-mono-num text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1">Rs. 0</div>
+            </div>
           </div>
         </div>
       </aside>
 
       <!-- Left Column on Desktop: All Days Table (when ALL) OR Day Telemetry, Expenses & Income -->
-      <div id="all-days-summary" class="hidden min-w-0 w-full lg:col-span-8 lg:col-start-1 lg:row-start-2 order-3 space-y-5"></div>
-      <div id="day-editor-col" class="min-w-0 w-full lg:col-span-8 lg:col-start-1 lg:row-start-2 order-3 space-y-6">
+      <div id="all-days-summary" class="hidden min-w-0 w-full lg:col-span-8 lg:col-start-1 lg:row-start-2 order-3 space-y-4"></div>
+      <div id="day-editor-col" class="min-w-0 w-full lg:col-span-8 lg:col-start-1 lg:row-start-2 order-3 space-y-3.5 sm:space-y-6">
 
         <!-- Audit Day Banner -->
-        <div id="audit-banner" class="hidden rounded-3xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 p-5 space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="font-display font-bold text-amber-900 dark:text-amber-300">📸 Random Audit Day — Dashboard Photo Required</h3>
-            <span id="audit-status-pill" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-200 text-amber-900">Pending</span>
+        <div id="audit-banner" class="hidden rounded-2xl sm:rounded-3xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 p-4 sm:p-5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-display font-bold text-sm sm:text-base text-amber-900 dark:text-amber-300">📸 Audit Day — Dashboard Photo</h3>
+            <span id="audit-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200 text-amber-900 shrink-0">Pending</span>
           </div>
-          <p class="text-xs text-amber-800 dark:text-amber-200">Submit your odometer, fuel level, and a live dashboard photo. Once submitted, this day locks.</p>
-          <div class="flex flex-wrap items-center gap-3">
-            <input id="audit-photo-input" type="file" accept="image/*" class="text-xs" />
-            <button onclick="submitAuditDay()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">Submit & Lock Audit</button>
+          <p class="text-xs text-amber-800 dark:text-amber-200">Submit odometer, fuel level &amp; live dashboard photo.</p>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <input id="audit-photo-input" type="file" accept="image/*" class="text-xs max-w-full" />
+            <button onclick="submitAuditDay()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">Submit &amp; Lock Audit</button>
           </div>
         </div>
 
+        <!-- Mobile 3-Tab Quick Entry Switcher (Hidden on Desktop where all cards stay open) -->
+        <div id="dl-mobile-tabs" class="md:hidden grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-200/75 dark:bg-slate-800/80">
+          <button type="button" onclick="setMobileDayTab('expense')" data-mtab="expense" class="dl-mtab py-2.5 rounded-xl text-xs font-bold transition bg-white dark:bg-slate-900 text-blue-600 shadow-sm">🧾 Expense</button>
+          <button type="button" onclick="setMobileDayTab('income')" data-mtab="income" class="dl-mtab py-2.5 rounded-xl text-xs font-bold transition text-slate-600 dark:text-slate-300">💵 Income</button>
+          <button type="button" onclick="setMobileDayTab('trip')" data-mtab="trip" class="dl-mtab py-2.5 rounded-xl text-xs font-bold transition text-slate-600 dark:text-slate-300">📍 Trip/Odo</button>
+        </div>
+
         <!-- Odometer, Location & 10-Segment Fuel Gauge -->
-        <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-4 sm:space-y-5">
+        <section id="dl-card-trip" class="hidden md:block rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-4 sm:space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 id="dl-telemetry-title" class="font-display font-bold text-base sm:text-lg">📍 Route, Odometer &amp; Fuel Gauge</h2>
             <div class="flex flex-wrap items-center gap-3 text-xs">
@@ -121,10 +139,12 @@
         </section>
 
         <!-- Add Expense Card -->
-        <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-4">
+        <section id="dl-card-expense" class="rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-3.5 sm:space-y-4">
           <h2 class="font-display font-bold text-base sm:text-lg">🧾 Log Expense</h2>
 
-          <form onsubmit="addExpense(event)" class="grid sm:grid-cols-12 gap-3 items-end">
+          <div id="exp-quick-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1 pb-0.5 sm:flex-wrap"></div>
+
+          <form onsubmit="addExpense(event)" class="grid sm:grid-cols-12 gap-2.5 sm:gap-3 items-end">
             <div class="sm:col-span-4">
               <label class="text-xs font-semibold text-slate-500">Category</label>
               <select id="exp-cat" onchange="onExpCatChange()" class="w-full mt-1 px-3 py-2.5 min-h-[44px] rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-sm font-semibold"></select>
@@ -150,7 +170,7 @@
         </section>
 
         <!-- Add Income & Video Rewards Card -->
-        <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-4">
+        <section id="dl-card-income" class="hidden md:block rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-3.5 sm:space-y-4">
           <h2 class="font-display font-bold text-base sm:text-lg">💵 Log Commission / Extra Transport</h2>
           <form onsubmit="addIncome(event)" class="grid sm:grid-cols-12 gap-3 items-end">
             <div class="sm:col-span-4">
@@ -192,16 +212,57 @@
     </div>
   </main>
 
-  <script src="assets/js/store.js?v=20261228"></script>
-  <script src="assets/js/calculations.js?v=20261228"></script>
-  <script src="assets/js/accommodations.js?v=20261228"></script>
-  <script src="assets/js/ui.js?v=20261228"></script>
+  <script src="assets/js/store.js?v=20270102"></script>
+  <script src="assets/js/calculations.js?v=20270102"></script>
+  <script src="assets/js/accommodations.js?v=20270102"></script>
+  <script src="assets/js/ui.js?v=20270102"></script>
   <script>
     let auth = null;
     let currentTour = null;
     let currentDate = null;
     let selectedExpCat = 'Breakfast';
+    let mobileDayTab = 'expense';
+    let mobileSummaryOpen = false;
     const unlockedEndedTours = {};
+
+    function setMobileDayTab(tab) {
+      mobileDayTab = tab;
+      document.querySelectorAll('.dl-mtab').forEach(btn => {
+        const on = btn.dataset.mtab === tab;
+        btn.className = `dl-mtab py-2.5 rounded-xl text-xs font-bold transition ${
+          on ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm' : 'text-slate-600 dark:text-slate-300'
+        }`;
+      });
+      const cards = {
+        expense: document.getElementById('dl-card-expense'),
+        income: document.getElementById('dl-card-income'),
+        trip: document.getElementById('dl-card-trip')
+      };
+      Object.entries(cards).forEach(([k, el]) => {
+        if (!el) return;
+        if (k === tab) {
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden', 'md:block');
+        }
+      });
+    }
+
+    function toggleMobileSummary() {
+      if (window.innerWidth >= 1024) return;
+      mobileSummaryOpen = !mobileSummaryOpen;
+      const body = document.getElementById('dl-summary-body');
+      const chev = document.getElementById('dl-summary-chevron');
+      if (body) body.className = `${mobileSummaryOpen ? 'block' : 'hidden lg:block'} mt-3 lg:mt-4 pt-3 lg:pt-0 border-t border-white/10 lg:border-t-0 space-y-4`;
+      if (chev) chev.textContent = mobileSummaryOpen ? 'Hide ▴' : 'Details ▾';
+    }
+
+    function quickSelectExpCat(cat) {
+      selectedExpCat = cat;
+      const sel = document.getElementById('exp-cat');
+      if (sel) sel.value = cat;
+      onExpCatChange();
+    }
 
     function getDayObj(create = false) {
       if (!currentTour || !currentDate) return null;
@@ -364,21 +425,70 @@
       if (isAdmin) {
         document.getElementById('summary-total-label').textContent = 'Est. Tour Profit (After Wastage)';
         totalEl.textContent = fmtRs(agg.afterWastage);
-        totalEl.className = `font-mono-num text-3xl font-extrabold mt-1 ${agg.afterWastage >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        totalEl.className = `font-mono-num text-2xl sm:text-3xl font-extrabold mt-1 ${agg.afterWastage >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        const mTot = document.getElementById('day-salary-total-mobile');
+        const mLbl = document.getElementById('summary-total-label-mobile');
+        if (mTot) { mTot.textContent = fmtRs(agg.afterWastage); mTot.className = `font-mono-num text-xl font-extrabold ${agg.afterWastage >= 0 ? 'text-emerald-400' : 'text-rose-400'}`; }
+        if (mLbl) mLbl.textContent = `${dates.length}d • ${fmtNum(agg.km)} km`;
       } else {
         document.getElementById('summary-total-label').textContent = 'Tour Guide Salary Total';
         totalEl.textContent = fmtRs(agg.totalSalary);
-        totalEl.className = 'font-mono-num text-3xl font-extrabold text-emerald-400 mt-1';
+        totalEl.className = 'font-mono-num text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1';
+        const mTot = document.getElementById('day-salary-total-mobile');
+        const mLbl = document.getElementById('summary-total-label-mobile');
+        if (mTot) { mTot.textContent = fmtRs(agg.totalSalary); mTot.className = 'font-mono-num text-xl font-extrabold text-emerald-400'; }
+        if (mLbl) mLbl.textContent = `${dates.length}d • ${fmtNum(agg.km)} km`;
       }
 
-      // Clean Day-by-Day Table on the left
+      // Clean Day-by-Day Mobile Cards + Desktop Table
+      const rowData = dates.map((dt, i) => {
+        const d = currentTour.days?.[dt];
+        const tot = dayTotals(currentTour, d);
+        const sal = daySalary(currentTour, d, state.settings);
+        let kmCell = '—';
+        if (d?.odometer) {
+          const odo = Number(d.odometer);
+          let nextOdo = null;
+          for (let j = i + 1; j < dates.length; j++) {
+            const nd = currentTour.days?.[dates[j]];
+            if (nd?.odometer) { nextOdo = Number(nd.odometer); break; }
+          }
+          if (nextOdo !== null) {
+            kmCell = `${fmtNum(Math.max(0, nextOdo - odo))} km`;
+          } else if (currentTour.endKm && Number(currentTour.endKm) >= odo) {
+            kmCell = `${fmtNum(Number(currentTour.endKm) - odo)} km`;
+          }
+        }
+        return { dt, d, tot, sal, kmCell };
+      });
+
       box.innerHTML = `
-        <div class="soft-card p-4 sm:p-6 space-y-4">
+        <div class="soft-card p-3.5 sm:p-6 space-y-3 sm:space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="font-display font-bold text-base sm:text-lg">Day-by-Day Details (${dates.length} Days)</h2>
-            <span class="text-xs text-slate-400">Tap any row to open day</span>
+            <h2 class="font-display font-bold text-base sm:text-lg">Day-by-Day (${dates.length} Days)</h2>
+            <span class="text-[11px] sm:text-xs text-slate-400">Tap any day to edit</span>
           </div>
-          <div class="overflow-x-auto -mx-2 px-2">
+
+          <!-- Mobile Card List -->
+          <div class="sm:hidden space-y-2">
+            ${rowData.map(r => `
+              <div onclick="jumpToDate('${r.dt}')" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 active:scale-[0.99] transition cursor-pointer space-y-1.5 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="font-mono-num font-bold text-blue-600 dark:text-blue-400">${r.dt}</div>
+                  <div class="font-semibold text-slate-600 dark:text-slate-300 truncate">${r.d?.location || '—'}</div>
+                  <div class="font-mono-num font-bold text-slate-900 dark:text-white shrink-0">${fmtRs(r.sal.total)}</div>
+                </div>
+                <div class="flex items-center justify-between text-[11px] font-mono-num text-slate-500">
+                  <span>🛣 ${r.kmCell}</span>
+                  <span class="text-rose-500">-${fmtRs(r.tot.totalExpenses)}</span>
+                  <span class="text-emerald-600">+${fmtRs(r.tot.totalIncome)}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Desktop Table -->
+          <div class="hidden sm:block overflow-x-auto -mx-2 px-2">
             <table class="w-full text-left text-xs whitespace-nowrap">
               <thead class="border-b dark:border-slate-800 text-slate-400 uppercase">
                 <tr>
@@ -391,34 +501,15 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
-                ${dates.map((dt, i) => {
-                  const d = currentTour.days?.[dt];
-                  const tot = dayTotals(currentTour, d);
-                  const sal = daySalary(currentTour, d, state.settings);
-                  let kmCell = '—';
-                  if (d?.odometer) {
-                    const odo = Number(d.odometer);
-                    let nextOdo = null;
-                    for (let j = i + 1; j < dates.length; j++) {
-                      const nd = currentTour.days?.[dates[j]];
-                      if (nd?.odometer) { nextOdo = Number(nd.odometer); break; }
-                    }
-                    if (nextOdo !== null) {
-                      kmCell = `${fmtNum(Math.max(0, nextOdo - odo))} km`;
-                    } else if (currentTour.endKm && Number(currentTour.endKm) >= odo) {
-                      kmCell = `${fmtNum(Number(currentTour.endKm) - odo)} km`;
-                    }
-                  }
-                  return `
-                    <tr onclick="jumpToDate('${dt}')" class="hover:bg-blue-50/70 dark:hover:bg-slate-800/60 cursor-pointer transition">
-                      <td class="py-3 pr-3 font-mono-num font-bold text-blue-600">${dt}</td>
-                      <td class="py-3 pr-3">${d?.location || '<span class="text-slate-400">—</span>'}</td>
-                      <td class="py-3 pr-3 text-right font-mono-num font-semibold">${kmCell}</td>
-                      <td class="py-3 pr-3 text-right font-mono-num text-rose-500">${fmtRs(tot.totalExpenses)}</td>
-                      <td class="py-3 pr-3 text-right font-mono-num text-emerald-600">${fmtRs(tot.totalIncome)}</td>
-                      <td class="py-3 text-right font-mono-num font-bold">${fmtRs(sal.total)}</td>
-                    </tr>`;
-                }).join('')}
+                ${rowData.map(r => `
+                  <tr onclick="jumpToDate('${r.dt}')" class="hover:bg-blue-50/70 dark:hover:bg-slate-800/60 cursor-pointer transition">
+                    <td class="py-3 pr-3 font-mono-num font-bold text-blue-600">${r.dt}</td>
+                    <td class="py-3 pr-3">${r.d?.location || '<span class="text-slate-400">—</span>'}</td>
+                    <td class="py-3 pr-3 text-right font-mono-num font-semibold">${r.kmCell}</td>
+                    <td class="py-3 pr-3 text-right font-mono-num text-rose-500">${fmtRs(r.tot.totalExpenses)}</td>
+                    <td class="py-3 pr-3 text-right font-mono-num text-emerald-600">${fmtRs(r.tot.totalIncome)}</td>
+                    <td class="py-3 text-right font-mono-num font-bold">${fmtRs(r.sal.total)}</td>
+                  </tr>`).join('')}
               </tbody>
             </table>
           </div>
@@ -480,6 +571,7 @@
       renderIncomeCategories();
       renderLists(day);
       renderDaySummary(day);
+      setMobileDayTab(mobileDayTab);
     }
 
     function renderFuelGauge(segments) {
@@ -514,12 +606,23 @@
       if (!cats.includes(selectedExpCat)) selectedExpCat = cats[0] || 'Lunch';
       const sel = document.getElementById('exp-cat');
       sel.innerHTML = cats.map(c => `<option value="${c}" ${c === selectedExpCat ? 'selected' : ''}>${c}</option>`).join('');
+      const chips = document.getElementById('exp-quick-chips');
+      if (chips) {
+        chips.innerHTML = cats.map(c => {
+          const active = c === selectedExpCat;
+          const short = c === 'Guest Expenses by Company' ? 'Guest Exp' : (c === 'Room Charges' ? 'Room' : c);
+          return `<button type="button" onclick="quickSelectExpCat('${c.replace(/'/g, "\\'")}')" class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-[11px] font-bold transition border ${
+            active ? 'bg-slate-900 dark:bg-emerald-500 text-white dark:text-slate-950 border-slate-900 dark:border-emerald-500 shadow-sm' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+          }">${short}</button>`;
+        }).join('');
+      }
       document.getElementById('fuel-liters-wrap').classList.toggle('hidden', selectedExpCat !== 'Fuel');
     }
 
     function onExpCatChange() {
       selectedExpCat = document.getElementById('exp-cat').value;
-      document.getElementById('fuel-liters-wrap').classList.toggle('hidden', selectedExpCat !== 'Fuel');
+      const day = getDayObj(false);
+      renderExpenseTiles(!!day?.isColombo);
     }
 
     function calcFuelAmount() {
@@ -685,23 +788,35 @@
       }
     }
 
-    function deleteExpense(expId) {
-      if (isDayLocked()) return showToast('Day is locked!', 'error');
+    function deleteExpense(expId, idx) {
+      if (isDayLocked()) return showToast('Day is locked! Unlock with Admin PIN first.', 'error');
       if (!confirm('Delete this expense entry?')) return;
       const day = getDayObj(false);
       if (!day || !Array.isArray(day.expenses)) return;
-      day.expenses = day.expenses.filter(e => e.id !== expId);
+      if (expId && expId !== 'undefined') {
+        const matchIdx = day.expenses.findIndex(e => e.id === expId);
+        if (matchIdx >= 0) day.expenses.splice(matchIdx, 1);
+        else if (typeof idx === 'number' && idx >= 0 && idx < day.expenses.length) day.expenses.splice(idx, 1);
+      } else if (typeof idx === 'number' && idx >= 0 && idx < day.expenses.length) {
+        day.expenses.splice(idx, 1);
+      }
       saveState();
       renderDay();
       showToast('Expense deleted', 'info');
     }
 
-    function deleteIncome(incId) {
-      if (isDayLocked()) return showToast('Day is locked!', 'error');
+    function deleteIncome(incId, idx) {
+      if (isDayLocked()) return showToast('Day is locked! Unlock with Admin PIN first.', 'error');
       if (!confirm('Delete this income entry?')) return;
       const day = getDayObj(false);
       if (!day || !Array.isArray(day.income)) return;
-      day.income = day.income.filter(i => i.id !== incId);
+      if (incId && incId !== 'undefined') {
+        const matchIdx = day.income.findIndex(i => i.id === incId);
+        if (matchIdx >= 0) day.income.splice(matchIdx, 1);
+        else if (typeof idx === 'number' && idx >= 0 && idx < day.income.length) day.income.splice(idx, 1);
+      } else if (typeof idx === 'number' && idx >= 0 && idx < day.income.length) {
+        day.income.splice(idx, 1);
+      }
       saveState();
       renderDay();
       showToast('Income deleted', 'info');
@@ -713,8 +828,11 @@
       const expenses = day?.expenses || [];
       const income = day?.income || [];
       const locked = isDayLocked();
+      const unlockBanner = (locked && currentTour?.status === 'ended')
+        ? `<button type="button" onclick="unlockEndedTour()" class="w-full mb-2 py-2 px-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-bold hover:bg-rose-500/25 transition">🔒 Unlock to Edit/Delete</button>`
+        : '';
 
-      expEl.innerHTML = expenses.map(e => `
+      expEl.innerHTML = unlockBanner + (expenses.map((e, idx) => `
         <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-xs">
           <div class="min-w-0">
             <span class="font-bold">${e.category}</span>
@@ -723,12 +841,12 @@
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <span class="font-mono-num font-bold">${fmtRs(e.amount)}</span>
-            ${!locked ? `<button type="button" onclick="deleteExpense('${e.id}')" title="Delete expense" class="w-6 h-6 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-500 hover:bg-rose-100 font-bold text-xs flex items-center justify-center">✕</button>` : ''}
+            ${!locked ? `<button type="button" onclick="deleteExpense('${String(e.id || '').replace(/'/g, "\\'")}', ${idx})" title="Delete expense" class="min-w-[34px] h-[34px] rounded-xl bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 border border-rose-500/30 font-bold text-xs flex items-center justify-center transition">🗑️</button>` : ''}
           </div>
         </div>
-      `).join('') || '<p class="text-xs text-slate-400">No expenses logged today.</p>';
+      `).join('') || '<p class="text-xs text-slate-400">No expenses logged today.</p>');
 
-      incEl.innerHTML = income.map(i => `
+      incEl.innerHTML = unlockBanner + (income.map((i, idx) => `
         <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-xs">
           <div class="min-w-0">
             <span class="font-bold">${i.category}</span>
@@ -737,22 +855,22 @@
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <span class="font-mono-num font-bold text-emerald-600 dark:text-emerald-400">${fmtRs(i.amount)}</span>
-            ${!locked ? `<button type="button" onclick="deleteIncome('${i.id}')" title="Delete income" class="w-6 h-6 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-500 hover:bg-rose-100 font-bold text-xs flex items-center justify-center">✕</button>` : ''}
+            ${!locked ? `<button type="button" onclick="deleteIncome('${String(i.id || '').replace(/'/g, "\\'")}', ${idx})" title="Delete income" class="min-w-[34px] h-[34px] rounded-xl bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 border border-rose-500/30 font-bold text-xs flex items-center justify-center transition">🗑️</button>` : ''}
           </div>
         </div>
-      `).join('') || '<p class="text-xs text-slate-400">No income logged today.</p>';
+      `).join('') || '<p class="text-xs text-slate-400">No income logged today.</p>');
     }
 
     function renderDaySummary(day) {
       document.getElementById('summary-card-title').textContent = '📊 Live Day Summary';
       document.getElementById('summary-total-label').textContent = 'Day Salary Total';
-      document.getElementById('day-salary-total').className = 'font-mono-num text-3xl font-extrabold text-emerald-400 mt-1';
+      document.getElementById('day-salary-total').className = 'font-mono-num text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1';
       const ds = daySalary(currentTour, day, window.AppState.settings);
       const dt = ds.totals;
       const badge = document.getElementById('sal-eligible-badge');
       const isTemp = typeof isTempDriverTour === 'function' && isTempDriverTour(currentTour);
-      badge.textContent = isTemp ? 'Temp Driver • No Daily Calc' : (ds.eligible ? '✓ Salary Eligible' : (currentDate > todayStr() ? 'Future Date' : 'Enter Odometer'));
-      badge.className = `px-2.5 py-1 rounded-full text-[11px] font-bold ${isTemp ? 'bg-slate-700 text-slate-200' : (ds.eligible ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300')}`;
+      badge.textContent = isTemp ? 'Temp Driver' : (ds.eligible ? '✓ Eligible' : (currentDate > todayStr() ? 'Future Date' : 'Enter Odometer'));
+      badge.className = `hidden sm:inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap shrink-0 ${isTemp ? 'bg-slate-700 text-slate-200' : (ds.eligible ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300')}`;
 
       const solo = isSoloAccount();
       document.getElementById('day-breakdown').innerHTML = `
@@ -765,6 +883,10 @@
         <div class="flex justify-between text-slate-300"><span>Video Bonus</span><span class="font-mono-num">${fmtRs(ds.videoBonus)}</span></div>
       `;
       document.getElementById('day-salary-total').textContent = fmtRs(ds.total);
+      const mTot = document.getElementById('day-salary-total-mobile');
+      const mLbl = document.getElementById('summary-total-label-mobile');
+      if (mTot) { mTot.textContent = fmtRs(ds.total); mTot.className = 'font-mono-num text-xl font-extrabold text-emerald-400'; }
+      if (mLbl) mLbl.textContent = isTemp ? 'Temp Driver' : (ds.eligible ? 'Day Salary' : (currentDate > todayStr() ? 'Future Date' : 'Enter Odo'));
     }
 
     window.addEventListener('golanka-sync-update', () => {

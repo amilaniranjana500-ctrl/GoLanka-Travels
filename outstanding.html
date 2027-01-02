@@ -12,53 +12,55 @@
   <meta name="apple-mobile-web-app-title" content="Tourism Guide" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' };</script>
-  <script>try{const a=JSON.parse(sessionStorage.getItem('golanka_auth_session')||localStorage.getItem('golanka_auth_session')||'null');const k=a?.workspaceId?('tg_state_v2_'+a.workspaceId):'tg_state_v2_guest';const s=JSON.parse(localStorage.getItem(k)||'null');if(s?.settings?.theme==='dark')document.documentElement.classList.add('dark');}catch{}</script>
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261228" />
+  <script>try{const a=JSON.parse(sessionStorage.getItem('golanka_auth_session')||localStorage.getItem('golanka_auth_session')||'null');const k=a?.workspaceId?('tg_state_v2_'+a.workspaceId):'tg_state_v2_guest';const s=JSON.parse(localStorage.getItem(k)||'null');const t=!localStorage.getItem('tg_theme_v2_set')?'glass':(s?.settings?.theme||'glass');if(t!=='light'){document.documentElement.classList.add('dark','theme-glass');}}catch{document.documentElement.classList.add('dark','theme-glass');}</script>
+  <link rel="stylesheet" href="assets/css/styles.css?v=20270102" />
 </head>
 <body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
   <div id="app-navbar"></div>
 
-  <main class="max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-7 space-y-4 sm:space-y-6">
+  <main class="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-7 space-y-3.5 sm:space-y-6">
     <!-- Header -->
-    <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-4 animate-fade-up">
-      <div>
-        <a href="dashboard.html" class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:underline mb-1">← Back to Home</a>
-        <h1 class="font-display text-2xl sm:text-3xl font-extrabold">Outstanding Receivables</h1>
-        <p class="text-xs sm:text-sm text-slate-500">Unpaid ended tours &amp; overdue payment tracking</p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-        <div class="soft-card flex-1 sm:flex-none px-4 sm:px-5 py-3 flex sm:block items-center justify-between text-left sm:text-right">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Outstanding</div>
-          <div id="out-total-amt" class="font-mono-num text-xl sm:text-2xl font-extrabold text-amber-600">Rs. 0.00</div>
+    <div class="space-y-3 animate-fade-up">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h1 class="font-display text-xl sm:text-3xl font-extrabold truncate">Outstanding</h1>
+          <p class="text-[11px] sm:text-sm text-slate-500 truncate">Unpaid handed-over tours</p>
         </div>
-        <button type="button" onclick="openMonthCollectionModal()" class="soft-card soft-card-hover flex-1 sm:flex-none px-4 sm:px-5 py-3 flex sm:block items-center justify-between text-left sm:text-right border border-emerald-200/70 dark:border-emerald-800/50">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">This Month Collection</div>
-          <div id="out-month-collection" class="font-mono-num text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">Rs. 0.00</div>
+        <a href="dashboard.html" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:underline">← Back to Home</a>
+      </div>
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2">
+        <div class="soft-card sm:flex-none px-3.5 sm:px-5 py-2.5 sm:py-3 text-left">
+          <div class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">Outstanding</div>
+          <div id="out-total-amt" class="font-mono-num text-base sm:text-2xl font-extrabold text-amber-600 truncate">Rs. 0.00</div>
+        </div>
+        <button type="button" onclick="openMonthCollectionModal()" class="soft-card soft-card-hover sm:flex-none px-3.5 sm:px-5 py-2.5 sm:py-3 text-left border border-emerald-200/70 dark:border-emerald-800/50">
+          <div class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Collected (Mo)</div>
+          <div id="out-month-collection" class="font-mono-num text-base sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 truncate">Rs. 0.00</div>
         </button>
-        <button onclick="copyOverdueIsNumbers()" class="flex-1 sm:flex-none px-4 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-sm">📋 Copy 15+ Days IS Nos</button>
-        <button onclick="downloadMonthlyEndReportPdf()" class="flex-1 sm:flex-none px-4 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-sm">⬇️ Monthly End Report (PDF)</button>
+        <button onclick="copyOverdueIsNumbers()" class="px-3 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-sm">📋 Copy 15+d IS</button>
+        <button onclick="downloadMonthlyEndReportPdf()" class="px-3 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-sm">⬇️ Monthly PDF</button>
       </div>
     </div>
 
-    <!-- Severity Summary Cards -->
-    <section id="out-summary-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 animate-fade-up stagger-1"></section>
+    <!-- Severity Summary Cards (Tappable Filters) -->
+    <section id="out-summary-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 animate-fade-up stagger-1"></section>
 
-    <!-- Filter Pills -->
-    <div class="flex flex-wrap items-center gap-1.5 animate-fade-up stagger-2">
-      <button onclick="setSevFilter('all')" class="sev-btn px-4 py-1.5 rounded-full text-xs font-bold transition" data-sev="all">All</button>
-      <button onclick="setSevFilter('high')" class="sev-btn px-4 py-1.5 rounded-full text-xs font-bold transition" data-sev="high">🔴 60+ Days</button>
-      <button onclick="setSevFilter('mid')" class="sev-btn px-4 py-1.5 rounded-full text-xs font-bold transition" data-sev="mid">🟠 30+ Days</button>
-      <button onclick="setSevFilter('overdue')" class="sev-btn px-4 py-1.5 rounded-full text-xs font-bold transition" data-sev="overdue">🟡 15+ Days</button>
-      <button onclick="setSevFilter('normal')" class="sev-btn px-4 py-1.5 rounded-full text-xs font-bold transition" data-sev="normal">🟢 On Time</button>
+    <!-- Single-Row Scrollable Filter Pills -->
+    <div class="mobile-tab-strip -mx-3 px-3 pb-0.5 md:mx-0 md:px-0 animate-fade-up stagger-2">
+      <button onclick="setSevFilter('all')" class="sev-btn shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold transition" data-sev="all">All</button>
+      <button onclick="setSevFilter('high')" class="sev-btn shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold transition" data-sev="high">🔴 60+d</button>
+      <button onclick="setSevFilter('mid')" class="sev-btn shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold transition" data-sev="mid">🟠 30+d</button>
+      <button onclick="setSevFilter('overdue')" class="sev-btn shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold transition" data-sev="overdue">🟡 15+d</button>
+      <button onclick="setSevFilter('normal')" class="sev-btn shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold transition" data-sev="normal">🟢 On Time</button>
     </div>
 
     <!-- Outstanding List -->
-    <section id="out-list" class="space-y-3.5 animate-fade-up stagger-3"></section>
+    <section id="out-list" class="space-y-2.5 sm:space-y-3.5 animate-fade-up stagger-3"></section>
   </main>
 
-  <script src="assets/js/store.js?v=20261228"></script>
-  <script src="assets/js/calculations.js?v=20261228"></script>
-  <script src="assets/js/ui.js?v=20261228"></script>
+  <script src="assets/js/store.js?v=20270102"></script>
+  <script src="assets/js/calculations.js?v=20270102"></script>
+  <script src="assets/js/ui.js?v=20270102"></script>
   <script>
     let auth = null;
     let sevFilter = 'all';
@@ -67,8 +69,8 @@
       sevFilter = f;
       document.querySelectorAll('.sev-btn').forEach(b => {
         const on = b.dataset.sev === f;
-        b.className = `sev-btn px-4 py-1.5 rounded-full text-xs font-bold transition ${
-          on ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+        b.className = `sev-btn shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
+          on ? 'bg-blue-600 text-white shadow-sm' : 'bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300'
         }`;
       });
       renderOutstanding();
@@ -104,10 +106,10 @@
       const sumOf = (sev) => out.list.filter(x => x.severity === sev).reduce((a, b) => a + b.amount, 0);
 
       document.getElementById('out-summary-grid').innerHTML = `
-        <div class="soft-card p-4"><div class="text-[11px] font-bold text-rose-600 uppercase">High (60+ d)</div><div class="font-mono-num font-extrabold text-lg mt-1">${fmtRs(sumOf('high'))}</div><div class="text-[11px] text-slate-400">${countOf('high')} tours</div></div>
-        <div class="soft-card p-4"><div class="text-[11px] font-bold text-amber-600 uppercase">Mid (30+ d)</div><div class="font-mono-num font-extrabold text-lg mt-1">${fmtRs(sumOf('mid'))}</div><div class="text-[11px] text-slate-400">${countOf('mid')} tours</div></div>
-        <div class="soft-card p-4"><div class="text-[11px] font-bold text-orange-600 uppercase">Due (15+ d)</div><div class="font-mono-num font-extrabold text-lg mt-1">${fmtRs(sumOf('overdue'))}</div><div class="text-[11px] text-slate-400">${countOf('overdue')} tours</div></div>
-        <div class="soft-card p-4"><div class="text-[11px] font-bold text-emerald-600 uppercase">On Time</div><div class="font-mono-num font-extrabold text-lg mt-1">${fmtRs(sumOf('normal'))}</div><div class="text-[11px] text-slate-400">${countOf('normal')} tours</div></div>
+        <button type="button" onclick="setSevFilter('high')" class="soft-card p-3 sm:p-4 text-left"><div class="text-[10px] sm:text-[11px] font-bold text-rose-600 uppercase">High (60+ d)</div><div class="font-mono-num font-extrabold text-sm sm:text-lg mt-0.5 truncate">${fmtRs(sumOf('high'))}</div><div class="text-[10px] sm:text-[11px] text-slate-400">${countOf('high')} tours</div></button>
+        <button type="button" onclick="setSevFilter('mid')" class="soft-card p-3 sm:p-4 text-left"><div class="text-[10px] sm:text-[11px] font-bold text-amber-600 uppercase">Mid (30+ d)</div><div class="font-mono-num font-extrabold text-sm sm:text-lg mt-0.5 truncate">${fmtRs(sumOf('mid'))}</div><div class="text-[10px] sm:text-[11px] text-slate-400">${countOf('mid')} tours</div></button>
+        <button type="button" onclick="setSevFilter('overdue')" class="soft-card p-3 sm:p-4 text-left"><div class="text-[10px] sm:text-[11px] font-bold text-orange-600 uppercase">Due (15+ d)</div><div class="font-mono-num font-extrabold text-sm sm:text-lg mt-0.5 truncate">${fmtRs(sumOf('overdue'))}</div><div class="text-[10px] sm:text-[11px] text-slate-400">${countOf('overdue')} tours</div></button>
+        <button type="button" onclick="setSevFilter('normal')" class="soft-card p-3 sm:p-4 text-left"><div class="text-[10px] sm:text-[11px] font-bold text-emerald-600 uppercase">On Time</div><div class="font-mono-num font-extrabold text-sm sm:text-lg mt-0.5 truncate">${fmtRs(sumOf('normal'))}</div><div class="text-[10px] sm:text-[11px] text-slate-400">${countOf('normal')} tours</div></button>
       `;
 
       const filtered = sevFilter === 'all' ? out.list : out.list.filter(x => x.severity === sevFilter);
@@ -134,27 +136,27 @@
           : `${Math.max(0, o.daysOverdue)}d • On Time`;
 
         return `
-          <div onclick="openTourDetailsModal('${o.tourId}')" class="soft-card soft-card-hover p-5 border-l-4 ${borderCol} flex flex-wrap items-center justify-between gap-4 cursor-pointer">
-            <div class="space-y-1">
-              <div class="flex items-center gap-2.5">
-                <h3 class="font-display font-extrabold text-base text-blue-600 dark:text-blue-400 hover:underline">${o.tourId}</h3>
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badgeCol}">${badgeLabel}</span>
+          <div onclick="openTourDetailsModal('${o.tourId}')" class="soft-card soft-card-hover p-3.5 sm:p-5 border-l-4 ${borderCol} flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 cursor-pointer">
+            <div class="space-y-0.5 sm:space-y-1 min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <h3 class="font-display font-extrabold text-sm sm:text-base text-blue-600 dark:text-blue-400 truncate">${o.tourId}</h3>
+                <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold shrink-0 ${badgeCol}">${badgeLabel}</span>
               </div>
-              <div class="text-xs text-slate-500">
-                ${tour.startDate || ''} → ${tour.endDate || ''}${isSoloAccount() ? '' : ` • Guide: <b>${tour.assignedGuide || '—'}</b>`}${tour.vehiclePlate ? ` • 🚐 ${tour.vehiclePlate}` : ''}
+              <div class="text-[11px] sm:text-xs text-slate-500 truncate">
+                ${tour.startDate || ''} → ${tour.endDate || ''}${isSoloAccount() ? '' : ` • ${tour.assignedGuide || '—'}`}
               </div>
-              <div class="text-[11px] text-slate-400">
-                Package: ${fmtRs(tour.packagePrice)} • Doc/Ref Date: ${o.refDate} • <span class="text-blue-500 font-semibold">Tap for details &amp; daily log</span>
+              <div class="text-[10px] sm:text-[11px] text-slate-400 truncate">
+                Pkg ${fmtRs(tour.packagePrice)} • Ref ${o.refDate}
               </div>
             </div>
 
-            <div class="flex items-center gap-4 ml-auto">
-              <div class="text-right">
-                <div class="text-[11px] text-slate-400 font-semibold">Receivable</div>
-                <div class="font-mono-num font-extrabold text-lg text-slate-900 dark:text-white">Rs. ${fmtDec(o.amount)}</div>
+            <div class="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800">
+              <div class="text-left sm:text-right">
+                <div class="text-[10px] text-slate-400 font-semibold">Receivable</div>
+                <div class="font-mono-num font-extrabold text-base sm:text-lg text-slate-900 dark:text-white">Rs. ${fmtDec(o.amount)}</div>
               </div>
-              <button onclick="event.stopPropagation();markPaid('${o.tourId}')" class="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs shadow-sm transition">
-                ✓ Mark Paid
+              <button onclick="event.stopPropagation();markPaid('${o.tourId}')" class="px-4 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs shadow-sm transition shrink-0">
+                ✓ Paid
               </button>
             </div>
           </div>`;

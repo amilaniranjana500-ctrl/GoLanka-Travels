@@ -12,38 +12,38 @@
   <meta name="apple-mobile-web-app-title" content="Tourism Guide" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' };</script>
-  <script>try{const a=JSON.parse(sessionStorage.getItem('golanka_auth_session')||localStorage.getItem('golanka_auth_session')||'null');const k=a?.workspaceId?('tg_state_v2_'+a.workspaceId):'tg_state_v2_guest';const s=JSON.parse(localStorage.getItem(k)||'null');if(s?.settings?.theme==='dark')document.documentElement.classList.add('dark');}catch{}</script>
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261228" />
+  <script>try{const a=JSON.parse(sessionStorage.getItem('golanka_auth_session')||localStorage.getItem('golanka_auth_session')||'null');const k=a?.workspaceId?('tg_state_v2_'+a.workspaceId):'tg_state_v2_guest';const s=JSON.parse(localStorage.getItem(k)||'null');const t=!localStorage.getItem('tg_theme_v2_set')?'glass':(s?.settings?.theme||'glass');if(t!=='light'){document.documentElement.classList.add('dark','theme-glass');}}catch{document.documentElement.classList.add('dark','theme-glass');}</script>
+  <link rel="stylesheet" href="assets/css/styles.css?v=20270102" />
 </head>
 <body class="min-h-screen bg-[#eef4fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
   <div id="app-navbar"></div>
 
-  <main class="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-7 space-y-4 sm:space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-4 animate-fade-up">
-      <div>
-        <h1 class="font-display text-2xl sm:text-3xl font-extrabold">Finance &amp; Approvals</h1>
-        <p id="fin-sub" class="text-xs sm:text-sm text-slate-500">Approvals, income, guide expenses, vehicle &amp; monthly costs, and salary slips</p>
+  <main class="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-7 space-y-3.5 sm:space-y-6">
+    <div class="flex items-center justify-between gap-2.5 sm:gap-4 animate-fade-up">
+      <div class="min-w-0">
+        <h1 class="font-display text-xl sm:text-3xl font-extrabold truncate">Finance</h1>
+        <p id="fin-sub" class="text-[11px] sm:text-sm text-slate-500 truncate">Approvals, petty cash &amp; costs</p>
       </div>
-      <button onclick="openAddVehicleCostModal()" class="w-full sm:w-auto px-4 py-2.5 rounded-full bg-blue-600 text-white text-xs font-bold shadow-sm">+ Log Vehicle / Admin Cost</button>
+      <button onclick="openAddVehicleCostModal()" class="shrink-0 whitespace-nowrap px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full bg-blue-600 text-white text-xs font-bold shadow-sm">+ Log Cost</button>
     </div>
 
-    <!-- Finance Sub-Navigation (Mobile-Friendly Grid) -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 md:flex md:flex-wrap gap-2 animate-fade-up stagger-1">
-      <button onclick="setFinTab('approvals')" class="fin-tab px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border" data-tab="approvals">⏳ Approvals <span id="fin-pend-cnt" class="ml-1 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px]">0</span></button>
-      <button onclick="setFinTab('pettycash')" class="fin-tab company-only-tab px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border" data-tab="pettycash">💵 Petty Cash</button>
-      <button onclick="setFinTab('income')" class="fin-tab px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border" data-tab="income">💰 Income</button>
-      <button onclick="setFinTab('driver')" class="fin-tab company-only-tab px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border" data-tab="driver">🧑‍✈️ Guide Exp</button>
-      <button onclick="setFinTab('vehicle')" class="fin-tab px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border" data-tab="vehicle">🚐 Vehicle Exp</button>
-      <button onclick="setFinTab('monthly')" class="fin-tab px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border" data-tab="monthly">📆 Monthly Exp</button>
-      <button onclick="setFinTab('salary')" class="fin-tab company-only-tab px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border" data-tab="salary">💵 Guide Salary</button>
+    <!-- Single-Row Scrollable Pill Sub-Navigation on Mobile -->
+    <div class="mobile-tab-strip -mx-3 px-3 pb-0.5 md:mx-0 md:px-0 animate-fade-up stagger-1">
+      <button onclick="setFinTab('approvals')" class="fin-tab shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 border" data-tab="approvals">⏳ Approvals <span id="fin-pend-cnt" class="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px]">0</span></button>
+      <button onclick="setFinTab('pettycash')" class="fin-tab company-only-tab shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 border" data-tab="pettycash">💵 Petty Cash</button>
+      <button onclick="setFinTab('income')" class="fin-tab shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 border" data-tab="income">💰 Income</button>
+      <button onclick="setFinTab('driver')" class="fin-tab company-only-tab shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 border" data-tab="driver">🧑‍✈️ Guide Exp</button>
+      <button onclick="setFinTab('vehicle')" class="fin-tab shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 border" data-tab="vehicle">🚐 Vehicle</button>
+      <button onclick="setFinTab('monthly')" class="fin-tab shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 border" data-tab="monthly">📆 Monthly</button>
+      <button onclick="setFinTab('salary')" class="fin-tab company-only-tab shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 border" data-tab="salary">💵 Salary</button>
     </div>
 
     <section id="fin-content" class="animate-fade-up stagger-2"></section>
   </main>
 
-  <script src="assets/js/store.js?v=20261228"></script>
-  <script src="assets/js/calculations.js?v=20261228"></script>
-  <script src="assets/js/ui.js?v=20261228"></script>
+  <script src="assets/js/store.js?v=20270102"></script>
+  <script src="assets/js/calculations.js?v=20270102"></script>
+  <script src="assets/js/ui.js?v=20270102"></script>
   <script>
     let auth = null;
     let activeTab = 'approvals';
@@ -56,9 +56,10 @@
       document.querySelectorAll('.fin-tab').forEach(b => {
         const on = b.dataset.tab === tab;
         const isHidden = b.classList.contains('company-only-tab') && isSoloAccount();
-        b.className = `fin-tab ${b.classList.contains('company-only-tab') ? 'company-only-tab ' : ''}${isHidden ? 'hidden ' : ''}px-3.5 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 border ${
+        b.className = `fin-tab ${b.classList.contains('company-only-tab') ? 'company-only-tab ' : ''}${isHidden ? 'hidden ' : ''}shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 border ${
           on ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-600/20' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:border-blue-300'
         }`;
+        if (on && b.scrollIntoView) b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
       });
       renderFin();
     }
@@ -144,15 +145,21 @@
                     </div>
                   </summary>
                   <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2 text-xs">
-                    ${logs.map(l => `
-                      <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
-                        <div>
+                    ${logs.map((l, revIdx) => {
+                      const origIdx = (t.advanceLog || []).length - 1 - revIdx;
+                      return `
+                      <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
+                        <div class="min-w-0">
                           <span class="font-mono-num font-bold">${l.date || '—'}</span>
                           <span class="mx-1.5 text-slate-300">•</span>
                           <span class="text-slate-600 dark:text-slate-300">${l.note || 'Cash Advance'}</span>
                         </div>
-                        <span class="font-mono-num font-bold text-emerald-600">+${fmtRs(l.amount)}</span>
-                      </div>`).join('') || '<div class="text-slate-400 text-center py-2">No cash handed over yet.</div>'}
+                        <div class="flex items-center gap-2 shrink-0">
+                          <span class="font-mono-num font-bold text-emerald-600">+${fmtRs(l.amount)}</span>
+                          <button type="button" onclick="deleteAdvanceLog('${String(t.id).replace(/'/g, "\\'")}', ${origIdx})" title="Delete advance" class="min-w-[32px] h-[32px] rounded-xl bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 border border-rose-500/30 text-xs flex items-center justify-center">🗑️</button>
+                        </div>
+                      </div>`;
+                    }).join('') || '<div class="text-slate-400 text-center py-2">No cash handed over yet.</div>'}
                   </div>
                 </details>`;
             }).join('') || '<div class="soft-card p-8 text-center text-sm text-slate-500">No tours found.</div>'}
@@ -177,7 +184,7 @@
             ${toursWithInc.map(t => {
               const rows = [];
               Object.values(t.days || {}).sort((a,b) => (a.date||'').localeCompare(b.date||'')).forEach(d => {
-                (d.income || []).forEach(i => { if (i.status !== 'pending') rows.push({ date: d.date, location: d.location, ...i }); });
+                (d.income || []).forEach((i, rawIdx) => { if (i.status !== 'pending') rows.push({ date: d.date, location: d.location, _rawIdx: rawIdx, ...i }); });
               });
               const total = rows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
               return `
@@ -196,14 +203,17 @@
                   </summary>
                   <div class="space-y-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
                     ${rows.map(r => `
-                      <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
-                        <div>
+                      <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
+                        <div class="min-w-0">
                           <span class="font-mono-num font-bold text-slate-700 dark:text-slate-200">${r.date}</span>
                           <span class="mx-1.5 text-slate-300">•</span>
                           <span class="font-semibold">${r.category}</span>
                           ${r.note ? `<span class="text-slate-400 ml-1">(${r.note})</span>` : ''}
                         </div>
-                        <span class="font-mono-num font-bold text-emerald-600">${fmtRs(r.amount)}</span>
+                        <div class="flex items-center gap-2 shrink-0">
+                          <span class="font-mono-num font-bold text-emerald-600">${fmtRs(r.amount)}</span>
+                          <button type="button" onclick="deleteFinanceIncome('${String(t.id).replace(/'/g, "\\'")}', '${r.date}', '${String(r.id || '').replace(/'/g, "\\'")}', ${r._rawIdx})" title="Delete income" class="min-w-[32px] h-[32px] rounded-xl bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 border border-rose-500/30 text-xs flex items-center justify-center">🗑️</button>
+                        </div>
                       </div>`).join('')}
                   </div>
                 </details>`;
@@ -229,7 +239,7 @@
             ${toursWithExp.map(t => {
               const rows = [];
               Object.values(t.days || {}).sort((a,b) => (a.date||'').localeCompare(b.date||'')).forEach(d => {
-                if (!d.flightMark) (d.expenses || []).forEach(e => { if (e.status !== 'pending') rows.push({ date: d.date, ...e }); });
+                if (!d.flightMark) (d.expenses || []).forEach((e, rawIdx) => { if (e.status !== 'pending') rows.push({ date: d.date, _rawIdx: rawIdx, ...e }); });
               });
               const total = rows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
               return `
@@ -248,14 +258,17 @@
                   </summary>
                   <div class="space-y-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
                     ${rows.map(r => `
-                      <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
-                        <div>
+                      <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
+                        <div class="min-w-0">
                           <span class="font-mono-num font-bold text-slate-700 dark:text-slate-200">${r.date}</span>
                           <span class="mx-1.5 text-slate-300">•</span>
                           <span class="font-semibold">${r.category}</span>
                           ${r.note ? `<span class="text-slate-400 ml-1">(${r.note})</span>` : ''}
                         </div>
-                        <span class="font-mono-num font-bold text-rose-500">${fmtRs(r.amount)}</span>
+                        <div class="flex items-center gap-2 shrink-0">
+                          <span class="font-mono-num font-bold text-rose-500">${fmtRs(r.amount)}</span>
+                          <button type="button" onclick="deleteFinanceExpense('${String(t.id).replace(/'/g, "\\'")}', '${r.date}', '${String(r.id || '').replace(/'/g, "\\'")}', ${r._rawIdx})" title="Delete expense" class="min-w-[32px] h-[32px] rounded-xl bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 border border-rose-500/30 text-xs flex items-center justify-center">🗑️</button>
+                        </div>
                       </div>`).join('')}
                   </div>
                 </details>`;
@@ -265,14 +278,14 @@
 
       else if (activeTab === 'vehicle') {
         const srv = serviceDueStatus(state);
-        box.innerHTML = `<div class="grid md:grid-cols-2 gap-5">
-          <div class="soft-card p-6 space-y-3">
+        box.innerHTML = `<div class="grid md:grid-cols-2 gap-4 sm:gap-5">
+          <div class="soft-card p-4 sm:p-6 space-y-3">
             <h3 class="font-display font-bold text-base">🔧 Service Log (Due at ${fmtNum(srv.dueAt)} km)</h3>
-            ${(state.serviceLog||[]).map(s => `<div class="flex justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 text-xs"><span>${s.date} — ${s.description}</span><span class="font-mono-num font-bold">${fmtRs(s.amount)}</span></div>`).join('') || '<p class="text-xs text-slate-500">No service logs.</p>'}
+            ${(state.serviceLog||[]).map((s, idx) => `<div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 text-xs"><span class="min-w-0 truncate">${s.date} — ${s.description}</span><div class="flex items-center gap-2 shrink-0"><span class="font-mono-num font-bold">${fmtRs(s.amount)}</span><button type="button" onclick="deleteCostLog('serviceLog', '${String(s.id || '').replace(/'/g, "\\'")}', ${idx})" title="Delete" class="min-w-[30px] h-[30px] rounded-lg bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 border border-rose-500/30 text-xs flex items-center justify-center">🗑️</button></div></div>`).join('') || '<p class="text-xs text-slate-500">No service logs.</p>'}
           </div>
-          <div class="soft-card p-6 space-y-3">
+          <div class="soft-card p-4 sm:p-6 space-y-3">
             <h3 class="font-display font-bold text-base">🛠️ Repairs Log</h3>
-            ${(state.repairsLog||[]).map(r => `<div class="flex justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 text-xs"><span>${r.date} — ${r.description}</span><span class="font-mono-num font-bold">${fmtRs(r.amount)}</span></div>`).join('') || '<p class="text-xs text-slate-500">No repair logs.</p>'}
+            ${(state.repairsLog||[]).map((r, idx) => `<div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 text-xs"><span class="min-w-0 truncate">${r.date} — ${r.description}</span><div class="flex items-center gap-2 shrink-0"><span class="font-mono-num font-bold">${fmtRs(r.amount)}</span><button type="button" onclick="deleteCostLog('repairsLog', '${String(r.id || '').replace(/'/g, "\\'")}', ${idx})" title="Delete" class="min-w-[30px] h-[30px] rounded-lg bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 border border-rose-500/30 text-xs flex items-center justify-center">🗑️</button></div></div>`).join('') || '<p class="text-xs text-slate-500">No repair logs.</p>'}
           </div>
         </div>`;
       }
@@ -280,7 +293,7 @@
       else if (activeTab === 'monthly') {
         const curM = todayStr().slice(0, 7);
         const ms = monthlyProfitSummary(curM, state);
-        box.innerHTML = `<div class="soft-card p-6 space-y-4">
+        box.innerHTML = `<div class="soft-card p-4 sm:p-6 space-y-4">
           <h2 class="font-display font-bold text-lg">Monthly Fixed &amp; Admin Costs (${curM})</h2>
           <div class="grid sm:grid-cols-3 gap-4">
             <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50"><div class="text-xs text-slate-400">Lease (Counts ≥10th)</div><div class="font-mono-num text-xl font-bold mt-1">${fmtRs(ms.lease)}</div><div class="text-[11px] text-slate-400">${state.settings.leaseMonthsRemaining} mos left</div></div>
@@ -288,7 +301,7 @@
             <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50"><div class="text-xs text-slate-400">Tyres + Ins Wastage</div><div class="font-mono-num text-xl font-bold mt-1">${fmtRs(ms.tyres + ms.insurance)}</div></div>
           </div>
           <div class="space-y-2 text-xs">
-            ${(state.adminCostLog||[]).map(a => `<div class="flex justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50"><span>${a.date} — ${a.description}</span><span class="font-mono-num font-bold">${fmtRs(a.amount)}</span></div>`).join('')}
+            ${(state.adminCostLog||[]).map((a, idx) => `<div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50"><span class="min-w-0 truncate">${a.date} — ${a.description}</span><div class="flex items-center gap-2 shrink-0"><span class="font-mono-num font-bold">${fmtRs(a.amount)}</span><button type="button" onclick="deleteCostLog('adminCostLog', '${String(a.id || '').replace(/'/g, "\\'")}', ${idx})" title="Delete" class="min-w-[30px] h-[30px] rounded-lg bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 border border-rose-500/30 text-xs flex items-center justify-center">🗑️</button></div></div>`).join('')}
           </div>
         </div>`;
       }
@@ -345,39 +358,62 @@
                     </div>
                   </summary>
 
-                  <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 overflow-x-auto -mx-2 px-2">
-                    <table class="w-full text-left text-xs whitespace-nowrap">
-                      <thead class="text-slate-400 uppercase border-b dark:border-slate-800">
-                        <tr>
-                          <th class="py-2 pr-3">Date</th>
-                          <th class="py-2 pr-3">Location</th>
-                          <th class="py-2 pr-3 text-right">Daily Rate</th>
-                          <th class="py-2 pr-3 text-right">Guide Share</th>
-                          <th class="py-2 pr-3 text-right">Bonus/Vid</th>
-                          <th class="py-2 pr-3 text-right">Day Salary</th>
-                          <th class="py-2 pr-3 text-right">Food &amp; Room</th>
-                          <th class="py-2 text-right">Per-Day Cost</th>
-                        </tr>
-                      </thead>
-                      <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
-                        ${daysList.map(d => {
-                          const ds = daySalary(t, d, state.settings);
-                          const fRoom = ds.totals.foodAndRoomExpenses;
-                          const perDayCost = ds.total + fRoom;
-                          return `
-                            <tr>
-                              <td class="py-2 pr-3 font-mono-num font-bold">${d.date}</td>
-                              <td class="py-2 pr-3">${d.location || '—'}</td>
-                              <td class="py-2 pr-3 text-right font-mono-num">${fmtRs(ds.dailyRate)}</td>
-                              <td class="py-2 pr-3 text-right font-mono-num text-emerald-600">${fmtRs(ds.guideShare)}</td>
-                              <td class="py-2 pr-3 text-right font-mono-num">${fmtRs(ds.bonus + ds.videoBonus)}</td>
-                              <td class="py-2 pr-3 text-right font-mono-num font-bold text-emerald-600">${fmtRs(ds.total)}</td>
-                              <td class="py-2 pr-3 text-right font-mono-num">${fmtRs(fRoom)}</td>
-                              <td class="py-2 text-right font-mono-num font-bold text-blue-600">${fmtRs(perDayCost)}</td>
-                            </tr>`;
-                        }).join('') || '<tr><td colspan="8" class="py-4 text-center text-slate-400">No logged days.</td></tr>'}
-                      </tbody>
-                    </table>
+                  <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <!-- Mobile Day Cards -->
+                    <div class="sm:hidden space-y-2 text-xs">
+                      ${daysList.map(d => {
+                        const ds = daySalary(t, d, state.settings);
+                        const fRoom = ds.totals.foodAndRoomExpenses;
+                        const perDayCost = ds.total + fRoom;
+                        return `
+                          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 space-y-1">
+                            <div class="flex items-center justify-between gap-2">
+                              <span class="font-mono-num font-bold">${d.date}</span>
+                              <span class="text-slate-500 truncate">${d.location || '—'}</span>
+                              <span class="font-mono-num font-bold text-emerald-600 shrink-0">${fmtRs(ds.total)}</span>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px] font-mono-num text-slate-400">
+                              <span>Rate ${fmtRs(ds.dailyRate)} • Sh ${fmtRs(ds.guideShare)}</span>
+                              <span class="text-blue-600 font-semibold">Cost ${fmtRs(perDayCost)}</span>
+                            </div>
+                          </div>`;
+                      }).join('') || '<div class="py-3 text-center text-slate-400">No logged days.</div>'}
+                    </div>
+                    <!-- Desktop Table -->
+                    <div class="hidden sm:block overflow-x-auto -mx-2 px-2">
+                      <table class="w-full text-left text-xs whitespace-nowrap">
+                        <thead class="text-slate-400 uppercase border-b dark:border-slate-800">
+                          <tr>
+                            <th class="py-2 pr-3">Date</th>
+                            <th class="py-2 pr-3">Location</th>
+                            <th class="py-2 pr-3 text-right">Daily Rate</th>
+                            <th class="py-2 pr-3 text-right">Guide Share</th>
+                            <th class="py-2 pr-3 text-right">Bonus/Vid</th>
+                            <th class="py-2 pr-3 text-right">Day Salary</th>
+                            <th class="py-2 pr-3 text-right">Food &amp; Room</th>
+                            <th class="py-2 text-right">Per-Day Cost</th>
+                          </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
+                          ${daysList.map(d => {
+                            const ds = daySalary(t, d, state.settings);
+                            const fRoom = ds.totals.foodAndRoomExpenses;
+                            const perDayCost = ds.total + fRoom;
+                            return `
+                              <tr>
+                                <td class="py-2 pr-3 font-mono-num font-bold">${d.date}</td>
+                                <td class="py-2 pr-3">${d.location || '—'}</td>
+                                <td class="py-2 pr-3 text-right font-mono-num">${fmtRs(ds.dailyRate)}</td>
+                                <td class="py-2 pr-3 text-right font-mono-num text-emerald-600">${fmtRs(ds.guideShare)}</td>
+                                <td class="py-2 pr-3 text-right font-mono-num">${fmtRs(ds.bonus + ds.videoBonus)}</td>
+                                <td class="py-2 pr-3 text-right font-mono-num font-bold text-emerald-600">${fmtRs(ds.total)}</td>
+                                <td class="py-2 pr-3 text-right font-mono-num">${fmtRs(fRoom)}</td>
+                                <td class="py-2 text-right font-mono-num font-bold text-blue-600">${fmtRs(perDayCost)}</td>
+                              </tr>`;
+                          }).join('') || '<tr><td colspan="8" class="py-4 text-center text-slate-400">No logged days.</td></tr>'}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 </details>`;
             }).join('') || '<div class="soft-card p-8 text-center text-sm text-slate-500">No tours match filter.</div>'}
@@ -506,6 +542,60 @@
         </form>
       `);
     }
+    function deleteAdvanceLog(tourId, logIdx) {
+      const t = window.AppState.tours.find(x => x.id === tourId);
+      if (!t || !Array.isArray(t.advanceLog) || !t.advanceLog[logIdx]) return;
+      const entry = t.advanceLog[logIdx];
+      if (!confirm(`Delete petty cash entry of ${fmtRs(entry.amount)}?`)) return;
+      t.advanceLog.splice(logIdx, 1);
+      t.guideAdvance = Math.max(0, (Number(t.guideAdvance) || 0) - (Number(entry.amount) || 0));
+      saveState(); renderFin(); showToast('Cash advance entry deleted', 'info');
+    }
+
+    function deleteFinanceIncome(tourId, date, incId, rawIdx) {
+      const t = window.AppState.tours.find(x => x.id === tourId);
+      const d = t?.days?.[date];
+      if (!d || !Array.isArray(d.income)) return;
+      if (!confirm('Delete this income entry?')) return;
+      if (incId && incId !== 'undefined') {
+        const idx = d.income.findIndex(i => i.id === incId);
+        if (idx >= 0) d.income.splice(idx, 1);
+        else if (typeof rawIdx === 'number' && rawIdx >= 0 && rawIdx < d.income.length) d.income.splice(rawIdx, 1);
+      } else if (typeof rawIdx === 'number' && rawIdx >= 0 && rawIdx < d.income.length) {
+        d.income.splice(rawIdx, 1);
+      }
+      saveState(); renderFin(); showToast('Income deleted', 'info');
+    }
+
+    function deleteFinanceExpense(tourId, date, expId, rawIdx) {
+      const t = window.AppState.tours.find(x => x.id === tourId);
+      const d = t?.days?.[date];
+      if (!d || !Array.isArray(d.expenses)) return;
+      if (!confirm('Delete this expense entry?')) return;
+      if (expId && expId !== 'undefined') {
+        const idx = d.expenses.findIndex(e => e.id === expId);
+        if (idx >= 0) d.expenses.splice(idx, 1);
+        else if (typeof rawIdx === 'number' && rawIdx >= 0 && rawIdx < d.expenses.length) d.expenses.splice(rawIdx, 1);
+      } else if (typeof rawIdx === 'number' && rawIdx >= 0 && rawIdx < d.expenses.length) {
+        d.expenses.splice(rawIdx, 1);
+      }
+      saveState(); renderFin(); showToast('Expense deleted', 'info');
+    }
+
+    function deleteCostLog(logKey, itemId, idx) {
+      const arr = window.AppState[logKey];
+      if (!Array.isArray(arr)) return;
+      if (!confirm('Delete this cost entry?')) return;
+      if (itemId && itemId !== 'undefined') {
+        const mIdx = arr.findIndex(x => x.id === itemId);
+        if (mIdx >= 0) arr.splice(mIdx, 1);
+        else if (typeof idx === 'number' && idx >= 0 && idx < arr.length) arr.splice(idx, 1);
+      } else if (typeof idx === 'number' && idx >= 0 && idx < arr.length) {
+        arr.splice(idx, 1);
+      }
+      saveState(); renderFin(); showToast('Cost entry deleted', 'info');
+    }
+
     function submitVehicleCost(e) {
       e.preventDefault();
       window.AppState[document.getElementById('vc-kind').value].push({ id: uid('vc'), date: todayStr(), amount: Number(document.getElementById('vc-amt').value)||0, description: document.getElementById('vc-desc').value.trim() });
